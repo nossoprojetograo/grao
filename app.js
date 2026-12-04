@@ -30,6 +30,7 @@ function loadNews(){
 }
 function savePrayers(){ localStorage.setItem('grao_prayers', JSON.stringify(D.prayers)); }
 function loadPrayers(){
+  if(localStorage.getItem('grao_prayers_v')!=='2'){ localStorage.removeItem('grao_prayers'); localStorage.setItem('grao_prayers_v','2'); }
   const saved = localStorage.getItem('grao_prayers');
   if(saved){ try{ const p=JSON.parse(saved); if(p.length) D.prayers=p; }catch(e){} }
 }
@@ -73,32 +74,33 @@ const D={
     }
   ],
   prayers:[
-    {id:1,title:'Discernimento com as agências',body:'Pedimos por discernimento e sabedoria nas decisões que precisamos tomar junto às agências missionárias.',icon:'ihands'},
-    {id:2,title:'Tom, irmão mais velho',body:'Agradecemos por mais um ano de vida do Tom e pedimos por essa nova fase, agora como irmão mais velho.',icon:'if'},
-    {id:3,title:'Crescimento do Cauê',body:'Agradecemos pela chegada do Cauê e pedimos por saúde em seu crescimento.',icon:'ibb'},
-    {id:4,title:'Trabalhos na igreja local',body:'Pedimos por sabedoria e ânimo para a continuidade de nossos trabalhos na igreja local.',icon:'ihrt'},
-    {id:5,title:'Reforma da IPT',body:'Pela reforma da IPT, para que aconteça tudo da melhor maneira, e que Deus viabilize os recursos necessários.',icon:'ih'}
+    {id:1,title:'Caminhada com as agências',body:'Por discernimento e sabedoria nas decisões junto às agências missionárias (APMT e Pioneiros).',icon:'igl'},
+    {id:2,title:'Liberação do trabalho da Malu',body:'Pela liberação do trabalho para a semana de formação, para que o pedido seja feito em paz e na hora certa.',icon:'ihands'},
+    {id:3,title:'Viagens e provisão',body:'Pelas viagens a Recife e a Campinas e pela provisão para cada etapa, inclusive o Estágio Transcultural.',icon:'im'},
+    {id:4,title:'Pastorado e ordenação do Bruno',body:'Pelo pastorado na IPT, pela ordenação e pelas reuniões do sínodo e do presbitério.',icon:'ihrt'},
+    {id:5,title:'Reforma e vida da IPT',body:'Pela reforma da igreja, para que tudo caminhe bem e Deus viabilize os recursos, e pela vida da igreja enquanto nos reunimos nas casas.',icon:'ih'},
+    {id:6,title:'Tom e Cauê',body:'Agradecemos pelo novo ano do Tom e pela chegada do Cauê. Pedimos saúde, crescimento e cuidado por toda a nossa família.',icon:'if'}
   ],
   timeline:[
-    {id:1,date:'2020',title:'Perspectivas — Bruno',body:'Concluiu o Perspectivas (turma online, 60h) — tempo fundamental para ampliar a visão sobre os povos.',status:'done',dot:'dg'},
-    {id:2,date:'2019–2023',title:'Centro de Formação Missiológica — APMT',body:'Todas as disciplinas do CFM concluídas: Missiologia, Antropologia Cultural, Linguística, Vida e Caráter, Captação de Recursos e outras.',status:'done',dot:'dg'},
-    {id:3,date:'2023',title:'Bacharel em Teologia — SPN',body:'Bruno concluiu o Bacharelado em Teologia no Seminário Presbiteriano do Norte.',status:'done',dot:'dg'},
-    {id:4,date:'2025',title:'Perspectivas — Malu',body:'Malu concluiu o Perspectivas — visão e reorientação. Avançou no CFM com 3 módulos.',status:'done',dot:'dg'},
-    {id:5,date:'Fev 2026',title:'Avaliação psicológica aprovada — APMT',body:'Casal aprovado. Condições psicológicas adequadas para continuidade. Aguardando primeira entrevista.',status:'done',dot:'dg'},
-    {id:6,date:'2025–2026',title:'Processo com Pioneiros',body:'Basic Profile enviado e aceito, reunião realizada com os mobilizadores. Neste momento fizemos uma pausa no processo e buscamos discernimento com o Senhor sobre os próximos passos.',status:'active',dot:'da'},
-    {id:7,date:'04 Jul 2026',title:'Chegada do Cauê',body:'Nosso segundo filho chegou! Deus cuidou de nós em cada detalhe.',status:'done',dot:'dg'},
-    {id:8,date:'2025–2026',title:'Base de parceiros',body:'Levantando uma rede de apoio em oração e parceria financeira para o envio. Seguimos precisando de parceiros para as viagens de formação (Recife, Campinas e o estágio) e para a ida ao campo.',status:'active',dot:'da'},
-    {id:9,date:'11–15 Jan 2027',title:'Última disciplina do CFM — Malu · Recife',body:'A última disciplina obrigatória da Malu no Centro de Formação Missiológica da APMT, em Recife. Ela ainda precisa pedir a liberação do trabalho para essa semana: orem para que seja em paz e com boa oportunidade.',status:'next',dot:'dd'},
-    {id:10,date:'22 Jul 2026',title:'Primeira entrevista com a direção da APMT',body:'Já realizamos a primeira entrevista com a direção da Agência Presbiteriana de Missões Transculturais.',status:'done',dot:'dg'},
-    {id:11,date:'31 Jan – 07 Fev 2027',title:'Semana de Orientação — APMT · Campinas',body:'Semana de Orientação da APMT em Campinas (SP), com orientação de 1º a 5 de fevereiro. Hospedagem e alimentação nesses dias ficam por conta da APMT; as passagens e demais despesas ficam conosco.',status:'next',dot:'dn'},
-    {id:12,date:'08–28 Jul 2027',title:'Estágio Transcultural — Aldeia Amambai (MS)',body:'Três semanas de imersão na Aldeia Amambai, em Amambai/MS, com cerca de 12 mil indígenas. Vamos manifestar nossa participação à APMT, que fecha o orçamento até o fim de fevereiro de 2027.',status:'next',dot:'dn'},
-    {id:13,date:'Meta 2029',title:'Envio ao campo',body:'A meta de partida agora é 2029 (entre o fim de 2028 e o início de 2029). Chegar entre os povos não alcançados, confirmado pelo Senhor, com o apoio das agências para discernir onde.',status:'next',dot:'dn'},
-    {id:14,date:'Jan 2027',title:'Ordenação pastoral — Bruno',body:'Se Deus permitir, em janeiro acontece a reunião do presbitério com o pedido de ordenação do Bruno. Antes, está prevista uma reunião do sínodo para a transferência da nossa igreja para um novo presbitério.',status:'next',dot:'dd'},
-    {id:15,date:'1º semestre 2027',title:'Conclusão da Pedagogia — Malu',body:'Malu espera concluir o curso de Pedagogia até o primeiro semestre do ano que vem.',status:'next',dot:'dd'},
-    {id:16,date:'27 Jul 2026',title:'Reforma da nossa igreja (IPT)',body:'A reforma da Primeira Igreja Presbiteriana do Tabuleiro começou em 27 de julho. Enquanto isso, a igreja se reúne em casas, o chamado Ajuntamento Em Obras.',status:'active',dot:'da'},
-    {id:17,date:'18 Nov 2026',title:'Resposta da diretoria da APMT',body:'A candidatura do Bruno foi mantida e a Malu foi aceita como candidata. Seguimos juntos, como família, no processo de candidatura missionária.',status:'done',dot:'dg'},
-    {id:18,date:'2º semestre 2026',title:'Projeto de oração por missionários',body:'Cada família da igreja recebeu um ímã com um projeto ou família missionária, para orar com constância. Também começamos a caminhada da evangelização pessoal.',status:'done',dot:'dg'},
-    {id:19,date:'2027–2028',title:'Pastorado da IPT por cerca de dois anos',body:'O Conselho da igreja convidou o Bruno para ser o pastor efetivo a partir de 2027, depois da ordenação, e ele aceitou. O planejamento é ficar cerca de dois anos e, no terceiro ano, seguir para o campo transcultural.',status:'next',dot:'dd'}
+    {id:1,ord:20200600,date:'2020',title:'Perspectivas — Bruno',body:'Concluiu o Perspectivas (turma online, 60h) — tempo fundamental para ampliar a visão sobre os povos.',status:'done',dot:'dg'},
+    {id:2,ord:20190100,date:'2019–2023',title:'Centro de Formação Missiológica — APMT',body:'Todas as disciplinas do CFM concluídas: Missiologia, Antropologia Cultural, Linguística, Vida e Caráter, Captação de Recursos e outras.',status:'done',dot:'dg'},
+    {id:3,ord:20231200,date:'2023',title:'Bacharel em Teologia — SPN',body:'Bruno concluiu o Bacharelado em Teologia no Seminário Presbiteriano do Norte.',status:'done',dot:'dg'},
+    {id:4,ord:20250600,date:'2025',title:'Perspectivas — Malu',body:'Malu concluiu o Perspectivas — visão e reorientação. Avançou no CFM com 3 módulos.',status:'done',dot:'dg'},
+    {id:5,ord:20260200,date:'Fev 2026',title:'Avaliação psicológica aprovada — APMT',body:'Casal aprovado. Condições psicológicas adequadas para continuidade. Aguardando primeira entrevista.',status:'done',dot:'dg'},
+    {id:6,ord:20250900,date:'2025–2026',title:'Processo com Pioneiros',body:'Basic Profile enviado e aceito, reunião realizada com os mobilizadores. Neste momento fizemos uma pausa no processo e buscamos discernimento com o Senhor sobre os próximos passos.',status:'active',dot:'da'},
+    {id:7,ord:20260704,date:'04 Jul 2026',title:'Chegada do Cauê',body:'Nosso segundo filho chegou! Deus cuidou de nós em cada detalhe.',status:'done',dot:'dg'},
+    {id:8,ord:20250800,date:'2025–2026',title:'Base de parceiros',body:'Levantando uma rede de apoio em oração e parceria financeira para o envio. Seguimos precisando de parceiros para as viagens de formação (Recife, Campinas e o estágio) e para a ida ao campo.',status:'active',dot:'da'},
+    {id:9,ord:20270111,date:'11–15 Jan 2027',title:'Última disciplina do CFM — Malu · Recife',body:'A última disciplina obrigatória da Malu no Centro de Formação Missiológica da APMT, em Recife. Ela ainda precisa pedir a liberação do trabalho para essa semana: orem para que seja em paz e com boa oportunidade.',status:'next',dot:'dd'},
+    {id:10,ord:20260722,date:'22 Jul 2026',title:'Primeira entrevista com a direção da APMT',body:'Já realizamos a primeira entrevista com a direção da Agência Presbiteriana de Missões Transculturais.',status:'done',dot:'dg'},
+    {id:11,ord:20270131,date:'31 Jan – 07 Fev 2027',title:'Semana de Orientação — APMT · Campinas',body:'Semana de Orientação da APMT em Campinas (SP), com orientação de 1º a 5 de fevereiro. Hospedagem e alimentação nesses dias ficam por conta da APMT; as passagens e demais despesas ficam conosco.',status:'next',dot:'dn'},
+    {id:12,ord:20270708,date:'08–28 Jul 2027',title:'Estágio Transcultural — Aldeia Amambai (MS)',body:'Três semanas de imersão na Aldeia Amambai, em Amambai/MS, com cerca de 12 mil indígenas. Vamos manifestar nossa participação à APMT, que fecha o orçamento até o fim de fevereiro de 2027.',status:'next',dot:'dn'},
+    {id:13,ord:20290100,date:'Meta 2029',title:'Envio ao campo',body:'A meta de partida agora é 2029 (entre o fim de 2028 e o início de 2029). Chegar entre os povos não alcançados, confirmado pelo Senhor, com o apoio das agências para discernir onde.',status:'next',dot:'dn'},
+    {id:14,ord:20270120,date:'Jan 2027',title:'Ordenação pastoral — Bruno',body:'Se Deus permitir, em janeiro acontece a reunião do presbitério com o pedido de ordenação do Bruno. Antes, está prevista uma reunião do sínodo para a transferência da nossa igreja para um novo presbitério.',status:'next',dot:'dd'},
+    {id:15,ord:20270630,date:'1º semestre 2027',title:'Conclusão da Pedagogia — Malu',body:'Malu espera concluir o curso de Pedagogia até o primeiro semestre do ano que vem.',status:'next',dot:'dd'},
+    {id:16,ord:20260727,date:'27 Jul 2026',title:'Reforma da nossa igreja (IPT)',body:'A reforma da Primeira Igreja Presbiteriana do Tabuleiro começou em 27 de julho. Enquanto isso, a igreja se reúne em casas, o chamado Ajuntamento Em Obras.',status:'active',dot:'da'},
+    {id:17,ord:20261118,date:'18 Nov 2026',title:'Resposta da diretoria da APMT',body:'A candidatura do Bruno foi mantida e a Malu foi aceita como candidata. Seguimos juntos, como família, no processo de candidatura missionária.',status:'done',dot:'dg'},
+    {id:18,ord:20260901,date:'2º semestre 2026',title:'Projeto de oração por missionários',body:'Cada família da igreja recebeu um ímã com um projeto ou família missionária, para orar com constância. Também começamos a caminhada da evangelização pessoal.',status:'done',dot:'dg'},
+    {id:19,ord:20270215,date:'2027–2028',title:'Pastorado da IPT por cerca de dois anos',body:'O Conselho da igreja convidou o Bruno para ser o pastor efetivo a partir de 2027, depois da ordenação, e ele aceitou. O planejamento é ficar cerca de dois anos e, no terceiro ano, seguir para o campo transcultural.',status:'next',dot:'dd'}
   ]
 };
 
@@ -1502,8 +1504,11 @@ function renderNews(){
       <div class="ncbot"><div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div>${big?`<div class="ncsum">${esc(n.summary||'')}</div>`:''}
       <div class="nctl"><i></i>${tags.slice(0,2).map(esc).join(' · ')}</div></div>
     </button>`;
-  }).join('');
-  el.innerHTML=`<div class="nfilters">${chips}</div><div class="ngrid">${cards}</div>`;
+  });
+  const yr=x=>{ const m=String(x.n.date||'').match(/20\d\d/); if(m) return m[0]; const c=new Date(x.n.createdAt||0).getFullYear(); return c>2000?String(c):'Anteriores'; };
+  const groups=[]; list.forEach((x,k)=>{ const y=yr(x); let g=groups.find(z=>z.y===y); if(!g){ g={y,items:[]}; groups.push(g);} g.items.push(cards[k]); });
+  groups.sort((p,q)=>String(q.y).localeCompare(String(p.y)));
+  el.innerHTML=`<div class="nfilters">${chips}</div>`+groups.map(g=>`<div class="nyear"><span>${g.y}</span></div><div class="ngrid">${g.items.join('')}</div>`).join('');
   renderPrayerPartner();
 }
 function openReader(id){
@@ -1551,6 +1556,14 @@ function calcAge(birth){
   if(now.getDate()<birth.getDate())m--; if(m<0){y--;m+=12;}
   if(y>=1)return y+'a'+(m>0?m+'m':''); return m+'m';
 }
+function tlKey(t){
+  if(t.ord) return +t.ord;
+  const d=String(t.date||''), y=(d.match(/20\d\d/)||['2100'])[0];
+  const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const m=M.findIndex(x=>d.toLowerCase().includes(x)), dm=d.match(/(\d{1,2})\s*(?:de\s*)?[A-Za-zç]{3}/);
+  let mo=m>=0?m+1:(/1º\s*sem/i.test(d)?1:/2º\s*sem/i.test(d)?7:6);
+  return (+y)*10000+mo*100+(dm?+dm[1]:15);
+}
 function renderTimeline(){
   const el=document.getElementById('tlList'); if(!el)return;
   if(!D.timeline.length){el.innerHTML='<p style="color:var(--text3);font-size:0.88rem;padding:8px 0">Carregando...</p>';return;}
@@ -1559,7 +1572,7 @@ function renderTimeline(){
   const dot={dg:'dg',da:'da',dd:'dd',dn:'dn'};
   // Concluídos sempre agrupados no topo (mantendo a ordem em que foram arranjados),
   // os demais logo abaixo, também na ordem em que foram arranjados (por data prevista).
-  const sorted=[...D.timeline.filter(t=>t.status==='done'), ...D.timeline.filter(t=>t.status!=='done')];
+  const sorted=[...D.timeline].sort((x,y)=>(tlKey(x)-tlKey(y))||(Number(x.id)-Number(y.id)));
   el.innerHTML=sorted.map(t=>`
     <div class="tlitem"><div class="tldot ${dot[t.dot]||'dn'}"></div>
       <div class="tlcard"><div class="tldate">${t.date}</div><div class="tltitle">${t.title}</div>
