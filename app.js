@@ -35,6 +35,7 @@ function loadPrayers(){
 }
 function saveTimeline(){ localStorage.setItem('grao_timeline', JSON.stringify(D.timeline)); }
 function loadTimeline(){
+  if(localStorage.getItem('grao_timeline_v')!=='3'){ localStorage.removeItem('grao_timeline'); localStorage.setItem('grao_timeline_v','3'); }
   const saved = localStorage.getItem('grao_timeline');
   if(saved){ try{ const t=JSON.parse(saved); if(t.length) D.timeline=t; }catch(e){} }
 }
@@ -84,16 +85,20 @@ const D={
     {id:3,date:'2023',title:'Bacharel em Teologia — SPN',body:'Bruno concluiu o Bacharelado em Teologia no Seminário Presbiteriano do Norte.',status:'done',dot:'dg'},
     {id:4,date:'2025',title:'Perspectivas — Malu',body:'Malu concluiu o Perspectivas — visão e reorientação. Avançou no CFM com 3 módulos.',status:'done',dot:'dg'},
     {id:5,date:'Fev 2026',title:'Avaliação psicológica aprovada — APMT',body:'Casal aprovado. Condições psicológicas adequadas para continuidade. Aguardando primeira entrevista.',status:'done',dot:'dg'},
-    {id:6,date:'2025–2026',title:'Processo com Pioneiros',body:'Basic Profile enviado e aceito, reunião realizada com os mobilizadores. Já conversamos com a equipe.',status:'done',dot:'dg'},
+    {id:6,date:'2025–2026',title:'Processo com Pioneiros',body:'Basic Profile enviado e aceito, reunião realizada com os mobilizadores. Neste momento fizemos uma pausa no processo e buscamos discernimento com o Senhor sobre os próximos passos.',status:'active',dot:'da'},
     {id:7,date:'04 Jul 2026',title:'Chegada do Cauê',body:'Nosso segundo filho chegou! Deus cuidou de nós em cada detalhe.',status:'done',dot:'dg'},
-    {id:8,date:'2025–2026',title:'Base de parceiros',body:'Levantando uma rede de apoio em oração e parceria financeira para o envio.',status:'active',dot:'da'},
-    {id:9,date:'2027',title:'Última disciplina do CFM — Malu',body:'Malu pretende concluir a última disciplina do Centro de Formação Missiológica da APMT no ano que vem.',status:'next',dot:'dd'},
+    {id:8,date:'2025–2026',title:'Base de parceiros',body:'Levantando uma rede de apoio em oração e parceria financeira para o envio. Seguimos precisando de parceiros para as viagens de formação (Recife, Campinas e o estágio) e para a ida ao campo.',status:'active',dot:'da'},
+    {id:9,date:'11–15 Jan 2027',title:'Última disciplina do CFM — Malu · Recife',body:'A última disciplina obrigatória da Malu no Centro de Formação Missiológica da APMT, em Recife. Ela ainda precisa pedir a liberação do trabalho para essa semana: orem para que seja em paz e com boa oportunidade.',status:'next',dot:'dd'},
     {id:10,date:'22 Jul 2026',title:'Primeira entrevista com a direção da APMT',body:'Já realizamos a primeira entrevista com a direção da Agência Presbiteriana de Missões Transculturais.',status:'done',dot:'dg'},
-    {id:11,date:'Fev 2027',title:'Semana de Orientação — APMT · São Paulo',body:'21 dias em São Paulo junto à APMT — um período intensivo de orientação, preparo e avaliação para candidatos ao campo missionário.',status:'next',dot:'dn'},
-    {id:12,date:'Mid 2027',title:'Estágio transcultural — APMT',body:'Estágio transcultural obrigatório pela APMT — imersão em contexto intercultural como parte essencial da preparação para o campo.',status:'next',dot:'dn'},
-    {id:13,date:'Meta 2027',title:'Envio ao campo',body:'Chegar entre os povos não alcançados — confirmado pelo Senhor, com o apoio das agências para discernir onde.',status:'next',dot:'dn'},
-    {id:14,date:'2026',title:'Ordenação pastoral — Bruno',body:'Um objetivo para este ano: a ordenação pastoral de Bruno.',status:'next',dot:'dd'},
-    {id:15,date:'1º semestre 2027',title:'Conclusão da Pedagogia — Malu',body:'Malu espera concluir o curso de Pedagogia até o primeiro semestre do ano que vem.',status:'next',dot:'dd'}
+    {id:11,date:'31 Jan – 07 Fev 2027',title:'Semana de Orientação — APMT · Campinas',body:'Semana de Orientação da APMT em Campinas (SP), com orientação de 1º a 5 de fevereiro. Hospedagem e alimentação nesses dias ficam por conta da APMT; as passagens e demais despesas ficam conosco.',status:'next',dot:'dn'},
+    {id:12,date:'08–28 Jul 2027',title:'Estágio Transcultural — Aldeia Amambai (MS)',body:'Três semanas de imersão na Aldeia Amambai, em Amambai/MS, com cerca de 12 mil indígenas. Vamos manifestar nossa participação à APMT, que fecha o orçamento até o fim de fevereiro de 2027.',status:'next',dot:'dn'},
+    {id:13,date:'Meta 2029',title:'Envio ao campo',body:'A meta de partida agora é 2029 (entre o fim de 2028 e o início de 2029). Chegar entre os povos não alcançados, confirmado pelo Senhor, com o apoio das agências para discernir onde.',status:'next',dot:'dn'},
+    {id:14,date:'Jan 2027',title:'Ordenação pastoral — Bruno',body:'Se Deus permitir, em janeiro acontece a reunião do presbitério com o pedido de ordenação do Bruno. Antes, está prevista uma reunião do sínodo para a transferência da nossa igreja para um novo presbitério.',status:'next',dot:'dd'},
+    {id:15,date:'1º semestre 2027',title:'Conclusão da Pedagogia — Malu',body:'Malu espera concluir o curso de Pedagogia até o primeiro semestre do ano que vem.',status:'next',dot:'dd'},
+    {id:16,date:'27 Jul 2026',title:'Reforma da nossa igreja (IPT)',body:'A reforma da Primeira Igreja Presbiteriana do Tabuleiro começou em 27 de julho. Enquanto isso, a igreja se reúne em casas, o chamado Ajuntamento Em Obras.',status:'active',dot:'da'},
+    {id:17,date:'18 Nov 2026',title:'Resposta da diretoria da APMT',body:'A candidatura do Bruno foi mantida e a Malu foi aceita como candidata. Seguimos juntos, como família, no processo de candidatura missionária.',status:'done',dot:'dg'},
+    {id:18,date:'2º semestre 2026',title:'Projeto de oração por missionários',body:'Cada família da igreja recebeu um ímã com um projeto ou família missionária, para orar com constância. Também começamos a caminhada da evangelização pessoal.',status:'done',dot:'dg'},
+    {id:19,date:'2027–2028',title:'Pastorado da IPT por cerca de dois anos',body:'O Conselho da igreja convidou o Bruno para ser o pastor efetivo a partir de 2027, depois da ordenação, e ele aceitou. O planejamento é ficar cerca de dois anos e, no terceiro ano, seguir para o campo transcultural.',status:'next',dot:'dd'}
   ]
 };
 
@@ -1474,11 +1479,11 @@ function renderNews(){
   const chips=['Todos',...Object.keys(NEWS_TAGS).filter(t=>used.includes(t))].map(t=>`<button class="nfchip${t===newsFilter?' on':''}" onclick="setNewsFilter(${attrJson(t)})">${esc(t)}</button>`).join('');
   const cards=list.map((x,k)=>{
     const {n,idx,tags}=x, cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
-    const bg=cov?`background-image:url('${String(cov).replace(/'/g,"%27")}')`:`background-image:linear-gradient(145deg,${tg.c1},${tg.c2})`;
+    const bg=`background-image:linear-gradient(145deg,${tg.c1},${tg.c2})`;
     return `<button class="ncard${k===0&&newsFilter==='Todos'?' big':''}" style="${bg}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
-      ${cov?'':`<svg class="ncic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg>`}
+      <svg class="ncic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg>
       <div class="nctop"><div class="nctags">${tagChipsHtml(tags.slice(0,2),'nctag')}</div>${idx===0?'<span class="ncnew">Novo</span>':''}</div>
-      <div class="ncbot"><div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div><div class="ncsum">${esc(n.summary||'')}</div></div>
+      <div class="ncbot">${cov?`<span class="ncthumb" style="background-image:url('${String(cov).replace(/'/g,"%27")}')"></span>`:''}<div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div><div class="ncsum">${esc(n.summary||'')}</div></div>
     </button>`;
   }).join('');
   el.innerHTML=`<div class="nfilters">${chips}</div><div class="ngrid">${cards}</div>`;
@@ -1487,15 +1492,13 @@ function renderNews(){
 function openReader(id){
   const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return;
   const tags=newsTags(n), cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
-  const hero=cov?`<div class="rdhero" style="background-image:url('${String(cov).replace(/'/g,"%27")}')"></div>`
-    :`<div class="rdhero ph" style="background-image:linear-gradient(145deg,${tg.c1},${tg.c2})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg></div>`;
   const pr=n.prayers&&n.prayers.length?`<div class="rdpr"><h5>Pedidos de oração</h5><ul>${n.prayers.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:'';
   const vids=[n.video,n.video2].map((v,i)=>v&&ytId(v)?`<div class="nvid"><iframe src="https://www.youtube.com/embed/${ytId(v)}" allowfullscreen loading="lazy"></iframe></div>`:'').join('');
   let r=document.getElementById('reader');
   if(!r){ r=document.createElement('div'); r.id='reader'; r.className='reader'; document.body.appendChild(r); }
   r.innerHTML=`<div class="rdbar"><button class="rdbtn" onclick="closeReader()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="rdsz"><button onclick="rdFont(-1)" aria-label="Diminuir letra">A-</button><button onclick="rdFont(1)" aria-label="Aumentar letra">A+</button></div>
       <button class="rdbtn" onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary||'')})" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg></button></div>
-    ${hero}
     <article class="rdart">
       <div class="rdtags">${tagChipsHtml(tags,'rdtag')}</div>
       <h1 class="rdh1">${esc(n.name)}</h1>
@@ -1505,10 +1508,24 @@ function openReader(id){
       ${pr}
       <div class="rdsign">${esc(n.sign||'Com carinho, Bruno e Malu').replace(/\n/g,'<br>')}</div>
       <div class="nisocial" id="soc-${n.id}"></div>
-    </article>`;
+    </article>
+    <div class="rdfab"><button id="rdlike" onclick="toggleNiLike('${n.id}')" aria-label="Curtir"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>0</span></button><button id="rdcom" onclick="rdComment('${n.id}')" aria-label="Comentar"><svg viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg><span>0</span></button></div>`;
+  rdApplyFont(); rdGallery(r);
+  r.onclick=e=>{ const im=e.target.closest&&e.target.closest('.rdbody img'); if(im) zoomImg(im.src); };
   r.classList.add('open'); r.scrollTop=0; document.body.classList.add('rdopen');
   track('read-'+n.id); try{ loadNiSocial(n.id); }catch(e){}
 }
+let rdFs=parseFloat(localStorage.getItem('grao_rdfs'))||1.1;
+function rdGallery(r){
+  const body=r.querySelector('.rdbody'); if(!body) return;
+  let run=[]; const flush=()=>{ if(!run.length) return; const g=document.createElement('div'); g.className='rdgal g'+Math.min(run.length,3); run[0].before(g); run.forEach(e=>g.appendChild(e)); run=[]; };
+  [...body.children].forEach(e=>{ if(e.classList&&e.classList.contains('niphoto')) run.push(e); else if(e.tagName==='BR'||(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img'))) {} else flush(); });
+  flush();
+}
+function rdApplyFont(){ const r=document.getElementById('reader'); if(r) r.style.setProperty('--rdfs',rdFs); }
+function rdFont(d){ rdFs=Math.min(1.6,Math.max(.9,+(rdFs+d*.1).toFixed(2))); try{localStorage.setItem('grao_rdfs',rdFs);}catch(e){} rdApplyFont(); }
+function rdComment(id){ const t=document.getElementById('soc-in-'+id); if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>t.focus({preventScroll:true}),350); } }
+function zoomImg(src){ const z=document.createElement('div'); z.className='zoomov'; z.innerHTML=`<img src="${src}" alt="">`; z.onclick=()=>z.remove(); document.body.appendChild(z); }
 function closeReader(){ const r=document.getElementById('reader'); if(r){ r.classList.remove('open'); r.innerHTML=''; } document.body.classList.remove('rdopen'); }
 function toggleNi(id){ openReader(id); }
 
@@ -2183,6 +2200,9 @@ async function refreshNiSocial(id){
     const ref=getDb().collection('news').doc(String(id));
     const [likes, coms] = await Promise.all([ ref.collection('likes').get(), ref.collection('comments').orderBy('at','asc').limit(100).get() ]);
     const liked = !!(me && likes.docs.some(d=>d.id===me.id));
+    const lk=document.getElementById('rdlike'), cm=document.getElementById('rdcom');
+    if(lk){ lk.classList.toggle('on',liked); lk.querySelector('span').textContent=likes.size; }
+    if(cm){ cm.querySelector('span').textContent=coms.size; }
     const draft = (box.querySelector('textarea')||{}).value || '';
     const cHtml = coms.docs.map(d=>{
       const c=d.data(), mine = me && c.uid===me.id, canDel = mine || (me && me.admin);
