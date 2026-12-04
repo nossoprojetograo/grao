@@ -493,3 +493,8 @@ body.rdopen .tab-bar{visibility:hidden}
 .nctl i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
 
 .ncart{height:104px}.ncard.big .ncart{height:128px}.nctl{white-space:nowrap}
+
+.nyear{display:flex;align-items:center;gap:14px;margin:22px 0 12px}
+.nyear:first-of-type{margin-top:4px}
+.nyear span{font:700 1.5rem 'Playfair Display',serif;color:#FDF5EC}
+.nyear::after{content:'';flex:1;height:1px;background:rgba(255,235,210,.22)}

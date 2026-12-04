@@ -436,6 +436,25 @@ async function publicarInformativo(ctx) {
   log('Informativo atualizado:', doc.name, '| fotos:', doc.photos.length, '| e-mail já enviado antes:', !!antes.data().emailSent);
 }
 
+// Deixa a lista de motivos de oração enxuta (sem repetidos ou parecidos), espelhando o Quarto Informativo.
+async function organizarOracoes(ctx) {
+  const col = ctx.db.collection('prayers');
+  const now = new Date().toISOString();
+  const upd = {
+    '1785976722739': { title: 'Caminhada com as agências', body: 'Por discernimento e sabedoria nas decisões junto às agências missionárias (APMT e Pioneiros).', icon: 'igl' },
+    '1785976747626': { title: 'Tom e Cauê', body: 'Agradecemos pelo novo ano do Tom e pela chegada do Cauê. Pedimos saúde, crescimento e cuidado por toda a nossa família.', icon: 'if' },
+    '1785976824612': { title: 'Reforma e vida da IPT', body: 'Pela reforma da igreja, para que tudo caminhe bem e Deus viabilize os recursos, e pela vida da igreja enquanto nos reunimos nas casas.', icon: 'ih' },
+  };
+  for (const [id, v] of Object.entries(upd)) { await col.doc(id).set(v, { merge: true }); log('atualizado', id, v.title); }
+  const novos = [
+    ['1786100000001', { title: 'Liberação do trabalho da Malu', body: 'Pela liberação do trabalho para a semana de formação, para que o pedido seja feito em paz e na hora certa.', icon: 'ihands' }],
+    ['1786100000002', { title: 'Viagens e provisão', body: 'Pelas viagens a Recife e a Campinas e pela provisão para cada etapa, inclusive o Estágio Transcultural.', icon: 'im' }],
+    ['1786100000003', { title: 'Pastorado e ordenação do Bruno', body: 'Pelo pastorado na IPT, pela ordenação e pelas reuniões do sínodo e do presbitério.', icon: 'ihrt' }],
+  ];
+  for (const [id, v] of novos) { await col.doc(id).set({ ...v, createdAt: now }, { merge: true }); log('criado', id, v.title); }
+  for (const id of ['1785976759050', '1785976788659', '1786004724614']) { await col.doc(id).delete(); log('removido', id); }
+}
+
 async function main() {
   const [modo, tipo] = process.argv.slice(2);
   const ctx = makeContext();
@@ -444,6 +463,7 @@ async function main() {
   else if (modo === 'teste') await teste(ctx, tipo);
   else if (modo === 'inspecionar') await inspecionar(ctx);
   else if (modo === 'publicar-informativo') await publicarInformativo(ctx);
+  else if (modo === 'organizar-oracoes') await organizarOracoes(ctx);
   else throw new Error('Uso: node run.js poll | daily | teste <tipo>');
 }
 
