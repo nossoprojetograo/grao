@@ -432,7 +432,7 @@ async function publicarInformativo(ctx) {
   const antes = await ref.get();
   if (!antes.exists) throw new Error('Informativo ' + doc.id + ' não encontrado');
   const FV = require('firebase-admin').firestore.FieldValue;
-  await ref.set({ name: doc.name, date: doc.date, summary: doc.summary, content: doc.content, photos: doc.photos, prayers: doc.prayers, sign: doc.sign, isNew: true, contentHtml: FV.delete(), updatedAt: ctx.now().toISOString() }, { merge: true });
+  await ref.set({ name: doc.name, date: doc.date, summary: doc.summary, content: doc.content, photos: doc.photos, prayers: doc.prayers, sign: doc.sign, tags: doc.tags || [], isNew: true, contentHtml: FV.delete(), updatedAt: ctx.now().toISOString() }, { merge: true });
   log('Informativo atualizado:', doc.name, '| fotos:', doc.photos.length, '| e-mail já enviado antes:', !!antes.data().emailSent);
 }
 
