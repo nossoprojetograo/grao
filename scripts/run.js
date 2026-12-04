@@ -407,7 +407,7 @@ async function teste(ctx, tipo) {
 
 // Só leitura: mostra o que existe no banco (informativos, linha do tempo, orações), sem fotos.
 async function inspecionar(ctx) {
-  const cortar = (v) => (typeof v === 'string' && v.length > 400 ? v.slice(0, 400) + '… [' + v.length + ' caracteres]' : v);
+  const cortar = (v) => (typeof v === 'string' && v.length > 9000 ? v.slice(0, 9000) + '… [' + v.length + ' caracteres]' : v);
   for (const col of ['news', 'timeline', 'prayers', 'announcements']) {
     const snap = await ctx.db.collection(col).get();
     log(`\n=== ${col}: ${snap.size} documento(s)`);
