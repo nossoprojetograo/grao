@@ -136,9 +136,9 @@ async function pollInformativos(ctx) {
     log(`informativo "${n.name}" → ${lista.length} parceiros`);
     let ok = 0, fail = 0;
     for (const p of lista) {
-      (await mandar(ctx, p, emails.news({ nome: p.nome, titulo: n.name, resumo: n.summary }))) ? ok++ : fail++;
+      (await mandar(ctx, p, emails.news({ nome: p.nome, titulo: n.name, resumo: n.summary, id: n.id || d.id }))) ? ok++ : fail++;
     }
-    await pushTodos(ctx, { title: 'Novo informativo ', body: n.name, url: APP_URL });
+    await pushTodos(ctx, { title: 'Novo informativo ', body: n.name, url: APP_URL + '#informativo/' + (n.id || d.id) });
     await d.ref.update({
       notifyPending: false, emailSent: true, emailSentAt: ctx.now().toISOString(),
       emailOk: ok, emailFail: fail,

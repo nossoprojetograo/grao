@@ -152,7 +152,8 @@ function loadNewsFromFirebase(){
         }
       });
       if(changed){ D.news.sort((a,b)=>b.id-a.id); saveNews(); renderAll(); }
-    }).catch(()=>{});
+      try{ tryDeep(true); }catch(e){}
+    }).catch(()=>{ try{ tryDeep(true); }catch(e){} });
   } catch(e){}
 }
 
@@ -198,6 +199,7 @@ function successLogin(user){
   setTimeout(()=>{ try{ trackPerfil(); }catch(e){} },2500);
   document.getElementById('loginScreen').classList.remove('active');
   document.getElementById('appScreen').classList.add('active');
+  setTimeout(()=>{ try{ tryDeep(false); }catch(e){} },400);
   const greetEl=document.querySelector('.hgreet');
   if(greetEl) greetEl.textContent = user.genero==='F' ? 'Bem-vinda, parceira' : (user.genero==='M' ? 'Bem-vindo, parceiro' : 'Que bom ter você aqui');
   if(user.admin){
@@ -419,7 +421,7 @@ function closeAdmin(){
   document.getElementById('adminScreen').classList.remove('active');
   document.getElementById('appScreen').classList.add('active');
 }
-function navTo(t){try{markSeenTab(t);}catch(e){}document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.getElementById('view-'+t).classList.add('active');document.querySelector(`[data-tab="${t}"]`)?.classList.add('active');document.getElementById('abody').scrollTop=0;try{trackTab(t);}catch(e){}}
+function navTo(t){try{markSeenTab(t);}catch(e){}document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.getElementById('view-'+t).classList.add('active');document.querySelector(`[data-tab="${t}"]`)?.classList.add('active');document.getElementById('abody').scrollTop=0;try{trackTab(t);}catch(e){}try{setHash(t==='home'?'':'#aba/'+t);}catch(e){}}
 
 let ytPlayer=null;
 
@@ -1518,6 +1520,7 @@ function renderNews(){
 }
 function openReader(id){
   const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return;
+  try{ setHash('#informativo/'+n.id); }catch(e){}
   const tags=newsTags(n), cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
   const pr=n.prayers&&n.prayers.length?`<div class="rdpr"><h5>Pedidos de oração</h5><ul>${n.prayers.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:'';
   const vids=[n.video,n.video2].map((v,i)=>v&&ytId(v)?`<div class="nvid"><iframe src="https://www.youtube.com/embed/${ytId(v)}" allowfullscreen loading="lazy"></iframe></div>`:'').join('');
@@ -1542,6 +1545,24 @@ function openReader(id){
   r.classList.add('open'); r.scrollTop=0; document.body.classList.add('rdopen');
   track('read-'+n.id); try{ loadNiSocial(n.id); }catch(e){}
 }
+// ── Links diretos: #informativo/ID e #aba/NOME ──
+function setHash(h){ try{ history.replaceState(null,'',location.pathname+location.search+(h||'')); }catch(e){} }
+let pendingDeep=null;
+function readDeep(h){
+  const m=String(h||location.hash).match(/^#(informativo|aba)\/([\w-]+)/);
+  if(m) pendingDeep={kind:m[1],id:m[2]};
+}
+function tryDeep(final){
+  if(!pendingDeep||typeof me==='undefined'||!me) return;
+  const p=pendingDeep;
+  if(p.kind==='aba'){ pendingDeep=null; if(document.getElementById('view-'+p.id)) navTo(p.id); return; }
+  navTo('news');
+  if(D.news.some(x=>String(x.id)===String(p.id))){ pendingDeep=null; openReader(p.id); }
+  else if(final){ pendingDeep=null; }
+}
+readDeep();
+window.addEventListener('hashchange',()=>{ readDeep(); tryDeep(true); });
+if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='url'){ readDeep(e.data.hash); tryDeep(true); } }); }
 let rdFs=parseFloat(localStorage.getItem('grao_rdfs'))||1.1;
 function rdGallery(r){
   const body=r.querySelector('.rdbody'); if(!body) return;
@@ -1553,7 +1574,8 @@ function rdApplyFont(){ const r=document.getElementById('reader'); if(r) r.style
 function rdFont(d){ rdFs=Math.min(1.6,Math.max(.9,+(rdFs+d*.1).toFixed(2))); try{localStorage.setItem('grao_rdfs',rdFs);}catch(e){} rdApplyFont(); }
 function rdComment(id){ const t=document.getElementById('soc-in-'+id); if(t){ t.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>t.focus({preventScroll:true}),350); } }
 function zoomImg(src){ const z=document.createElement('div'); z.className='zoomov'; z.innerHTML=`<img src="${src}" alt="">`; z.onclick=()=>z.remove(); document.body.appendChild(z); }
-function closeReader(){ const r=document.getElementById('reader'); if(r){ r.classList.remove('open'); r.innerHTML=''; } document.body.classList.remove('rdopen'); }
+function closeReader(){
+  try{ setHash('#aba/news'); }catch(e){} const r=document.getElementById('reader'); if(r){ r.classList.remove('open'); r.innerHTML=''; } document.body.classList.remove('rdopen'); }
 function toggleNi(id){ openReader(id); }
 
 function calcAge(birth){
@@ -1674,8 +1696,9 @@ function logShare(kind, refId, label){
   }catch(e){}
 }
 
-function shareApp(title,text,kind,refId){
-  const shareData={title:title||'Projeto Grão',text:text||'Acompanhe a caminhada da família Baracho rumo ao campo missionário.',url:'https://projetograo.github.io/grao/'};
+function shareApp(title,text,kind,refId,hash){
+  const h=hash!==undefined?hash:(/^#(informativo|aba)\//.test(location.hash)?location.hash:'');
+  const shareData={title:title||'Projeto Grão',text:text||'Acompanhe a caminhada da família Baracho rumo ao campo missionário.',url:'https://projetograo.github.io/grao/'+h};
   if(navigator.share){
     // Only counts as a share once the native share sheet actually completes —
     // if the person cancels it, the promise rejects and nothing is logged.
@@ -1691,7 +1714,7 @@ function shareApp(title,text,kind,refId){
 }
 
 function shareNews(id,title,summary){
-  shareApp('Projeto Grão — '+title, summary, 'news', id);
+  shareApp('Projeto Grão — '+title, summary, 'news', id, '#informativo/'+id);
 }
 
 function loadMensais(filter){
