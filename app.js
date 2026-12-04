@@ -36,7 +36,7 @@ function loadPrayers(){
 }
 function saveTimeline(){ localStorage.setItem('grao_timeline', JSON.stringify(D.timeline)); }
 function loadTimeline(){
-  if(localStorage.getItem('grao_timeline_v')!=='3'){ localStorage.removeItem('grao_timeline'); localStorage.setItem('grao_timeline_v','3'); }
+  if(localStorage.getItem('grao_timeline_v')!=='4'){ localStorage.removeItem('grao_timeline'); localStorage.setItem('grao_timeline_v','4'); }
   const saved = localStorage.getItem('grao_timeline');
   if(saved){ try{ const t=JSON.parse(saved); if(t.length) D.timeline=t; }catch(e){} }
 }
@@ -97,9 +97,11 @@ const D={
     {id:13,ord:20290100,date:'Meta 2029',title:'Envio ao campo',body:'A meta de partida agora é 2029 (entre o fim de 2028 e o início de 2029). Chegar entre os povos não alcançados, confirmado pelo Senhor, com o apoio das agências para discernir onde.',status:'next',dot:'dn'},
     {id:14,ord:20270120,date:'Jan 2027',title:'Ordenação pastoral — Bruno',body:'Se Deus permitir, em janeiro acontece a reunião do presbitério com o pedido de ordenação do Bruno. Antes, está prevista uma reunião do sínodo para a transferência da nossa igreja para um novo presbitério.',status:'next',dot:'dd'},
     {id:15,ord:20270630,date:'1º semestre 2027',title:'Conclusão da Pedagogia — Malu',body:'Malu espera concluir o curso de Pedagogia até o primeiro semestre do ano que vem.',status:'next',dot:'dd'},
-    {id:16,ord:20260727,date:'27 Jul 2026',title:'Reforma da nossa igreja (IPT)',body:'A reforma da Primeira Igreja Presbiteriana do Tabuleiro começou em 27 de julho. Enquanto isso, a igreja se reúne em casas, o chamado Ajuntamento Em Obras.',status:'active',dot:'da'},
+    {id:16,ord:20260727,date:'27 Jul 2026',title:'Reforma da nossa igreja (IPT)',body:'A reforma da Primeira Igreja Presbiteriana do Tabuleiro começou em 27 de julho. A previsão de conclusão é o final do ano ou, mais tarde, janeiro. Enquanto isso, nos reunimos nas casas dos irmãos.',status:'active',dot:'da'},
     {id:17,ord:20261118,date:'18 Nov 2026',title:'Resposta da diretoria da APMT',body:'A candidatura do Bruno foi mantida e a Malu foi aceita como candidata. Seguimos juntos, como família, no processo de candidatura missionária.',status:'done',dot:'dg'},
     {id:18,ord:20260901,date:'2º semestre 2026',title:'Projeto de oração por missionários',body:'Cada família da igreja recebeu um ímã com um projeto ou família missionária, para orar com constância. Também começamos a caminhada da evangelização pessoal.',status:'done',dot:'dg'},
+    {id:20,ord:20261015,date:'Out 2026',title:'Ajuntamento — acampamento da igreja',body:'Vivemos o Ajuntamento, o acampamento da nossa igreja, com o tema Em obras: a obra de Deus em nós, no mundo que Ele criou, através de nós e na sua igreja.',status:'done',dot:'dg'},
+    {id:21,ord:20261001,date:'2º semestre 2026',title:'Série Cuidando da Igreja — 1 Timóteo',body:'Concluímos a série em Marcos, O caminho do Senhor Servo, e agora estamos ministrando a série de mensagens Cuidando da Igreja, na primeira carta de Paulo a Timóteo.',status:'active',dot:'da'},
     {id:19,ord:20270215,date:'2027–2028',title:'Pastorado da IPT por cerca de dois anos',body:'O Conselho da igreja convidou o Bruno para ser o pastor efetivo a partir de 2027, depois da ordenação, e ele aceitou. O planejamento é ficar cerca de dois anos e, no terceiro ano, seguir para o campo transcultural.',status:'next',dot:'dd'}
   ]
 };
@@ -1498,17 +1500,17 @@ function renderNews(){
   const list=info.filter(x=>newsFilter==='Todos'||x.tags.includes(newsFilter));
   const chips=['Todos',...Object.keys(NEWS_TAGS).filter(t=>used.includes(t))].map(t=>`<button class="nfchip${t===newsFilter?' on':''}" onclick="setNewsFilter(${attrJson(t)})">${esc(t)}</button>`).join('');
   const cards=list.map((x,k)=>{
-    const {n,idx,tags}=x, big=k===0&&newsFilter==='Todos', ac=(NEWS_TAGS[tags[0]]||NEWS_TAGS['Família']).ac;
-    return `<button class="ncard${big?' big':''}" style="--ac:${ac}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
-      <div class="ncart">${newsArt(n,tags)}${idx===0?'<span class="ncnew">Novo</span>':''}</div>
-      <div class="ncbot"><div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div>${big?`<div class="ncsum">${esc(n.summary||'')}</div>`:''}
-      <div class="nctl"><i></i>${tags.slice(0,2).map(esc).join(' · ')}</div></div>
+    const {n,idx}=x, big=k===0&&newsFilter==='Todos';
+    return `<button class="ncard${big?' big':''}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
+      ${idx===0?'<span class="ncnew">Novo</span>':''}
+      <div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div>${big&&n.summary?`<div class="ncsum">${esc(n.summary)}</div>`:''}
+      <div class="ncgo">Ler${big?' informativo':''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
     </button>`;
   });
   const yr=x=>{ const m=String(x.n.date||'').match(/20\d\d/); if(m) return m[0]; const c=new Date(x.n.createdAt||0).getFullYear(); return c>2000?String(c):'Anteriores'; };
   const groups=[]; list.forEach((x,k)=>{ const y=yr(x); let g=groups.find(z=>z.y===y); if(!g){ g={y,items:[]}; groups.push(g);} g.items.push(cards[k]); });
   groups.sort((p,q)=>String(q.y).localeCompare(String(p.y)));
-  el.innerHTML=`<div class="nfilters">${chips}</div>`+groups.map(g=>`<div class="nyear"><span>${g.y}</span></div><div class="ngrid">${g.items.join('')}</div>`).join('');
+  el.innerHTML=groups.map(g=>`<div class="nyear"><span>${g.y}</span></div><div class="ngrid">${g.items.join('')}</div>`).join('');
   renderPrayerPartner();
 }
 function openReader(id){
@@ -1522,7 +1524,6 @@ function openReader(id){
       <div class="rdsz"><button onclick="rdFont(-1)" aria-label="Diminuir letra">A-</button><button onclick="rdFont(1)" aria-label="Aumentar letra">A+</button></div>
       <button class="rdbtn" onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary||'')})" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg></button></div>
     <article class="rdart">
-      <div class="rdtags">${tagChipsHtml(tags,'rdtag')}</div>
       <h1 class="rdh1">${esc(n.name)}</h1>
       <div class="rddate">${esc(n.date||'')}</div>
       ${n.summary?`<p class="rdlead">${esc(n.summary)}</p>`:''}
