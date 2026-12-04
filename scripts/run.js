@@ -424,6 +424,18 @@ async function inspecionar(ctx) {
   }
 }
 
+// Atualiza o texto, as fotos e os pedidos de um informativo já publicado, sem mexer nos avisos.
+async function publicarInformativo(ctx) {
+  const fs = require('fs'), path = require('path');
+  const doc = JSON.parse(fs.readFileSync(path.join(__dirname, 'informativo-quarto.json'), 'utf8'));
+  const ref = ctx.db.collection('news').doc(String(doc.id));
+  const antes = await ref.get();
+  if (!antes.exists) throw new Error('Informativo ' + doc.id + ' não encontrado');
+  const FV = require('firebase-admin').firestore.FieldValue;
+  await ref.set({ name: doc.name, date: doc.date, summary: doc.summary, content: doc.content, photos: doc.photos, prayers: doc.prayers, sign: doc.sign, isNew: true, contentHtml: FV.delete(), updatedAt: ctx.now().toISOString() }, { merge: true });
+  log('Informativo atualizado:', doc.name, '| fotos:', doc.photos.length, '| e-mail já enviado antes:', !!antes.data().emailSent);
+}
+
 async function main() {
   const [modo, tipo] = process.argv.slice(2);
   const ctx = makeContext();
@@ -431,6 +443,7 @@ async function main() {
   else if (modo === 'daily') await daily(ctx);
   else if (modo === 'teste') await teste(ctx, tipo);
   else if (modo === 'inspecionar') await inspecionar(ctx);
+  else if (modo === 'publicar-informativo') await publicarInformativo(ctx);
   else throw new Error('Uso: node run.js poll | daily | teste <tipo>');
 }
 

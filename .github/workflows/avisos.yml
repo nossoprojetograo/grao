@@ -22,6 +22,7 @@ on:
           - teste-oracoes
           - teste-push
           - inspecionar
+          - publicar-informativo
 
 concurrency:
   group: grao-avisos
@@ -49,6 +50,7 @@ jobs:
           case "$MODO" in
             poll) node run.js poll ;;
             inspecionar) node run.js inspecionar ;;
+            publicar-informativo) node run.js publicar-informativo ;;
             teste-*) node run.js teste "${MODO#teste-}" ;;
             *) echo "modo inválido"; exit 1 ;;
           esac
