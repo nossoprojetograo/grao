@@ -510,3 +510,9 @@ body.rdopen .tab-bar{visibility:hidden}
 .ncgo svg{width:16px;height:16px}
 .ncard.big .ncgo{color:var(--accent)}
 .rdtags{display:none}
+
+/* capas (marca d'água) */
+.ncard.hascap{background-image:linear-gradient(rgba(58,35,24,.80),rgba(58,35,24,.72)),var(--cap)!important;background-size:cover!important;background-position:center!important}
+.ncard.big.hascap{background-image:linear-gradient(rgba(58,35,24,.76),rgba(58,35,24,.66)),var(--cap)!important}
+.rdcov{height:190px;margin-bottom:-120px;background-size:cover;background-position:center;opacity:.55;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent);pointer-events:none}
+.rdart{background:transparent!important;position:relative}
