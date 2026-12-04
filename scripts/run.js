@@ -405,12 +405,32 @@ async function teste(ctx, tipo) {
   log(`E-mail de teste (${tipo}) enviado para ${alvo.email}`);
 }
 
+// Só leitura: mostra o que existe no banco (informativos, linha do tempo, orações), sem fotos.
+async function inspecionar(ctx) {
+  const cortar = (v) => (typeof v === 'string' && v.length > 400 ? v.slice(0, 400) + '… [' + v.length + ' caracteres]' : v);
+  for (const col of ['news', 'timeline', 'prayers', 'announcements']) {
+    const snap = await ctx.db.collection(col).get();
+    log(`\n=== ${col}: ${snap.size} documento(s)`);
+    snap.docs.forEach((d) => {
+      const o = d.data(), r = {};
+      Object.keys(o).forEach((k) => {
+        const v = o[k];
+        if (k === 'photos' || k === 'photoUrls') r[k] = Array.isArray(v) ? v.length + ' foto(s)' : typeof v;
+        else if (v && typeof v.toDate === 'function') r[k] = v.toDate().toISOString();
+        else r[k] = Array.isArray(v) ? v.map(cortar) : cortar(v);
+      });
+      log(d.id, JSON.stringify(r, null, 1));
+    });
+  }
+}
+
 async function main() {
   const [modo, tipo] = process.argv.slice(2);
   const ctx = makeContext();
   if (modo === 'poll') await poll(ctx);
   else if (modo === 'daily') await daily(ctx);
   else if (modo === 'teste') await teste(ctx, tipo);
+  else if (modo === 'inspecionar') await inspecionar(ctx);
   else throw new Error('Uso: node run.js poll | daily | teste <tipo>');
 }
 

@@ -21,6 +21,7 @@ on:
           - teste-aniversario-parceiro
           - teste-oracoes
           - teste-push
+          - inspecionar
 
 concurrency:
   group: grao-avisos
@@ -47,6 +48,7 @@ jobs:
         run: |
           case "$MODO" in
             poll) node run.js poll ;;
+            inspecionar) node run.js inspecionar ;;
             teste-*) node run.js teste "${MODO#teste-}" ;;
             *) echo "modo inválido"; exit 1 ;;
           esac
