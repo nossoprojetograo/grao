@@ -1446,6 +1446,8 @@ function newsTags(n){
   R.forEach(([k,re])=>{ if(re.test(t)&&out.length<3) out.push(k); });
   return out.length?out:['Família'];
 }
+const CAPAS={'1784902153310':'img/capas/quarto.jpg','3':'img/capas/terceiro.jpg','2':'img/capas/segundo.jpg','1':'img/capas/primeiro.jpg'};
+function capaOf(n){ return n.capa||CAPAS[String(n.id)]||''; }
 function newsCover(n){
   const m=(n.contentHtml||'').match(/<img[^>]+src=["']([^"']+)["']/i);
   if(m) return m[1];
@@ -1501,7 +1503,8 @@ function renderNews(){
   const chips=['Todos',...Object.keys(NEWS_TAGS).filter(t=>used.includes(t))].map(t=>`<button class="nfchip${t===newsFilter?' on':''}" onclick="setNewsFilter(${attrJson(t)})">${esc(t)}</button>`).join('');
   const cards=list.map((x,k)=>{
     const {n,idx}=x, big=k===0&&newsFilter==='Todos';
-    return `<button class="ncard${big?' big':''}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
+    const cp=capaOf(n);
+    return `<button class="ncard${big?' big':''}${cp?' hascap':''}"${cp?` style="--cap:url('${cp}')"`:''} onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
       ${idx===0?'<span class="ncnew">Novo</span>':''}
       <div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div>${big&&n.summary?`<div class="ncsum">${esc(n.summary)}</div>`:''}
       <div class="ncgo">Ler${big?' informativo':''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
@@ -1523,6 +1526,7 @@ function openReader(id){
   r.innerHTML=`<div class="rdbar"><button class="rdbtn" onclick="closeReader()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="rdsz"><button onclick="rdFont(-1)" aria-label="Diminuir letra">A-</button><button onclick="rdFont(1)" aria-label="Aumentar letra">A+</button></div>
       <button class="rdbtn" onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary||'')})" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg></button></div>
+    ${capaOf(n)?`<div class="rdcov" style="background-image:url('${capaOf(n)}')"></div>`:''}
     <article class="rdart">
       <h1 class="rdh1">${esc(n.name)}</h1>
       <div class="rddate">${esc(n.date||'')}</div>
