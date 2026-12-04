@@ -131,7 +131,7 @@ function loadNewsFromFirebase(){
         const n=doc.data();
         const idx=D.news.findIndex(x=>String(x.id)===String(n.id));
         if(idx===-1){
-          D.news.unshift({...n, photos:[]});
+          D.news.unshift({...n, photos:n.photos||[]});
           changed = true;
         } else {
           // Firestore is the source of truth for published informativos — sync it down
@@ -707,6 +707,7 @@ let newsEditId=null;
 function clearNewsForm(){
   ['nIT','nID','nIS','nISg','nIPr'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   const ed=document.getElementById('nEditor'); if(ed) ed.innerHTML='';
+  renderTagPicker([]);
   newsEditId=null; try{ localStorage.removeItem('grao_news_draft'); }catch(e){}
   const nn=document.getElementById('nNotify'); if(nn) nn.checked=false;
   const sg=document.getElementById('nISg'); if(sg && !sg.value){ try{ sg.value=localStorage.getItem('grao_last_sign')||''; }catch(e){} }
@@ -734,15 +735,16 @@ async function addNews(){
   const contentHtml=(document.getElementById('nEditor')||{}).innerHTML||'';
   const prayers=g('nIPr').split('\n').map(s=>s.trim()).filter(Boolean);
   const sign=g('nISg');
+  const tags=tagsFromPicker();
   const btn=document.getElementById('newsPublishBtn');
   if(btn){ btn.disabled=true; btn.textContent='Publicando...'; }
 
   if(newsEditId){
     // Editing an existing, already-published informativo
     const idx=D.news.findIndex(x=>x.id===newsEditId);
-    if(idx>-1){ D.news[idx]={...D.news[idx],name,date,summary,contentHtml,prayers,sign}; }
+    if(idx>-1){ D.news[idx]={...D.news[idx],name,date,summary,contentHtml,prayers,sign,tags}; }
     saveNews();
-    try{ await getDb().collection('news').doc(String(newsEditId)).update({name,date,summary,contentHtml,prayers,sign}); }catch(e){}
+    try{ await getDb().collection('news').doc(String(newsEditId)).update({name,date,summary,contentHtml,prayers,sign,tags}); }catch(e){}
     clearNewsForm();
     moveNewsFormTo('novo');
     renderAll(); toast('Alterações salvas! ');
@@ -753,11 +755,11 @@ async function addNews(){
   const id=Date.now();
   const notifyNow=!!(document.getElementById('nNotify')||{}).checked;
   try{ localStorage.setItem('grao_last_sign',sign); }catch(e){}
-  const n={id,name,date,summary,contentHtml,prayers,sign,isNew:true,emailSent:false,emailSentAt:null};
+  const n={id,name,date,summary,contentHtml,prayers,sign,tags,isNew:true,emailSent:false,emailSentAt:null};
   D.news.unshift(n);
   saveNews();
   await markOldNewsAsRead(id);
-  try{ await getDb().collection('news').doc(String(id)).set({id,name,date,summary,contentHtml,prayers,sign,isNew:true,emailSent:false,emailSentAt:null,createdAt:new Date().toISOString(),notifyPending:!!(document.getElementById('nNotify')||{}).checked}); }catch(e){}
+  try{ await getDb().collection('news').doc(String(id)).set({id,name,date,summary,contentHtml,prayers,sign,tags,isNew:true,emailSent:false,emailSentAt:null,createdAt:new Date().toISOString(),notifyPending:!!(document.getElementById('nNotify')||{}).checked}); }catch(e){}
   clearNewsForm();
   renderAll(); toast(notifyNow?'Publicado! Os avisos saem em até 15 minutos. ':'Publicado! Quando revisar, avise os parceiros na lista de publicados.');
   if(btn){ btn.disabled=false; btn.textContent='Publicar'; }
@@ -786,6 +788,7 @@ function editNews(id){
   document.getElementById('nIS').value=n.summary||'';
   document.getElementById('nISg').value=n.sign||'';
   document.getElementById('nIPr').value=(n.prayers||[]).join('\n');
+  renderTagPicker(n.tags||[]);
   const ed=document.getElementById('nEditor');
   if(ed) ed.innerHTML = n.contentHtml || legacyNewsToHtml(n);
   const badge=document.getElementById('newsEditingBadge'); if(badge) badge.style.display='flex';
@@ -1416,79 +1419,98 @@ function md(t){if(!t)return'';return t.replace(/^# (.+)$/gm,'<h3>$1</h3>').repla
 
 function ytId(u){if(!u)return null;const m=u.match(/(?:v=|youtu\.be\/)([^&\n?#]+)/);return m?m[1]:null;}
 
+// ══ Informativos: grade de cartões, tags e leitor ══
+const NEWS_TAGS={
+  'Família':{ic:'#if',c1:'#C9773F',c2:'#8A4B2A'},
+  'Igreja':{ic:'#ih',c1:'#5F8A5C',c2:'#375636'},
+  'Missões':{ic:'#igl',c1:'#3F8594',c2:'#244F5C'},
+  'Ensino':{ic:'#ibk',c1:'#8F5FA3',c2:'#5A3A6B'},
+  'Oração':{ic:'#ihands',c1:'#BA4D61',c2:'#7E2F3E'},
+  'Parceria':{ic:'#ihrt',c1:'#CFA03F',c2:'#8A6521'}
+};
+let newsFilter='Todos';
+function newsPlain(n){ return ((n.name||'')+' '+(n.summary||'')+' '+(n.content||'')+' '+(n.contentHtml||'').replace(/<[^>]+>/g,' ')).toLowerCase(); }
+function newsTags(n){
+  if(n.tags&&n.tags.length) return n.tags.filter(t=>NEWS_TAGS[t]).slice(0,3);
+  const t=newsPlain(n), out=[];
+  const R=[['Família',/fam[ií]lia|filho|nasc|tom\b|cau[eê]/],['Igreja',/igreja|ipt\b|reforma|ajuntamento|culto|sínodo|presbit/],['Missões',/miss[ãõ]|missionári|apmt|pioneiros|transcultural|campo/],['Ensino',/prega[çc]|ensino|ebd|escola bíblica|aula/],['Oração',/oração|orem|orar/],['Parceria',/parceir|apoio|sustento/]];
+  R.forEach(([k,re])=>{ if(re.test(t)&&out.length<3) out.push(k); });
+  return out.length?out:['Família'];
+}
+function newsCover(n){
+  const m=(n.contentHtml||'').match(/<img[^>]+src=["']([^"']+)["']/i);
+  if(m) return m[1];
+  const p=(n.photos||[]).filter(Boolean); return p[0]||'';
+}
+function coverInBody(n,cov){
+  const m=(n.contentHtml||'').match(/<img[^>]+src=["']([^"']+)["']/i);
+  if(m) return m[1]===cov;
+  return !!(n.content&&n.content.includes('[FOTO:0]')&&(n.photos||[])[0]===cov);
+}
+function tagChipsHtml(tags,cls){ return tags.map(t=>`<span class="${cls}">${esc(t)}</span>`).join(''); }
+function newsBodyHtml(n,skipCover){
+  const photos=(n.photos||[]).filter(Boolean);
+  if(n.contentHtml) return skipCover?n.contentHtml.replace(/<img[^>]*>/i,''):n.contentHtml;
+  if(n.content&&n.content.includes('[FOTO:')){
+    const parts=n.content.split(/\[FOTO:(\d+)\]/g); let html='';
+    for(let i=0;i<parts.length;i++){
+      if(i%2===0){ if(parts[i].trim()) html+='<p>'+md(parts[i])+'</p>'; }
+      else if(photos[+parts[i]]&&!(skipCover&&+parts[i]===0)) html+=`<div class="niphoto"><img src="${photos[+parts[i]]}" loading="lazy" alt=""></div>`;
+    }
+    return html;
+  }
+  let html='<p>'+md(n.content)+'</p>';
+  if(photos.length) html+=`<div class="niphotos">${photos.map(s=>`<div class="niphoto"><img src="${s}" loading="lazy" alt=""></div>`).join('')}</div>`;
+  return html;
+}
+function setNewsFilter(t){ newsFilter=t; renderNews(); }
 function renderNews(){
   const el=document.getElementById('newsList');
-  if(!D.news.length){el.innerHTML='<p style="color:var(--text3);padding:20px">Nenhum informativo ainda.</p>';return;}
-  el.innerHTML=D.news.map((n,idx)=>{
-    const photos=(n.photos||[]).filter(Boolean);
-
-    // Render content with inline photos using [FOTO:N] markers
-    function renderContentWithPhotos(text){
-      if(!text) return '';
-      // Split by [FOTO:N] markers
-      const parts = text.split(/\[FOTO:(\d+)\]/g);
-      let html = '';
-      for(let i=0;i<parts.length;i++){
-        if(i%2===0){
-          // Text part
-          if(parts[i].trim()) html += '<p>' + md(parts[i]) + '</p>';
-        } else {
-          // Photo index
-          const idx = parseInt(parts[i]);
-          if(photos[idx]){
-            html += `<div class="niphoto" style="margin:14px 0"><img src="${photos[idx]}" loading="lazy"></div>`;
-          }
-        }
-      }
-      return html;
-    }
-
-    let bodyHTML, hasVids='';
-    if(n.contentHtml){
-      // New format: rich text HTML built in the admin editor (photos/videos already embedded)
-      bodyHTML = n.contentHtml;
-    } else {
-      // Legacy formats from before the rich text editor existed
-      const hasInlinePhotos = n.content && n.content.includes('[FOTO:');
-      if(hasInlinePhotos){
-        bodyHTML = renderContentWithPhotos(n.content);
-      } else {
-        bodyHTML = '<p>' + md(n.content) + '</p>';
-        if(photos.length){
-          bodyHTML += `<div class="phsep">Fotos</div><div class="niphotos">${photos.map(src=>`<div class="niphoto"><img src="${src}" loading="lazy"></div>`).join('')}</div>`;
-        }
-      }
-      const vid1=n.video&&ytId(n.video)?`<div class="nvlbl">${n.videoLabel||'Vídeo'}</div><div class="nvid"><iframe src="https://www.youtube.com/embed/${ytId(n.video)}" allowfullscreen loading="lazy"></iframe></div>`:'';
-      const vid2=n.video2&&ytId(n.video2)?`<div class="nvlbl">${n.video2Label||'Vídeo 2'}</div><div class="nvid"><iframe src="https://www.youtube.com/embed/${ytId(n.video2)}" allowfullscreen loading="lazy"></iframe></div>`:'';
-      hasVids=vid1||vid2?`<div class="phsep">Vídeos</div>${vid1}${vid2}`:'';
-    }
-    const prHTML=n.prayers&&n.prayers.length?`<div class="nipr"><h5>Pedidos de oração</h5><ul>${n.prayers.map(p=>`<li>${p}</li>`).join('')}</ul></div>`:'';
-    const signHTML=n.sign?`<div class="nisign">${n.sign.replace(/\n/g,'<br>')}</div>`:`<div class="nisign">Com carinho, Bruno e Malu </div>`;
-    return `<div class="ni" id="ni-${n.id}">
-      <div class="nihd" onclick="toggleNi(${n.id})">
-        <div class="nimt"><div class="nied">${n.name} · ${n.date}</div><div class="nitt">${n.summary.substring(0,55)}...</div></div>
-        ${idx===0?'<span class="nibdg">Novo</span>':''}
-      </div>
-      <div class="niex">${n.summary}</div>
-      <button class="nitog" id="ntog-${n.id}" onclick="toggleNi(${n.id})"><span>Ler informativo completo</span><span>↓</span></button>
-      <div class="nibody" id="nb-${n.id}">
-        <div class="niinn">${bodyHTML}${hasVids}${prHTML}${signHTML}</div>
-        <div class="nisocial" id="soc-${n.id}"></div>
-        <button onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary)})" style="display:flex;align-items:center;gap:6px;margin-top:16px;background:rgba(255,255,255,0.06);border:1px solid var(--border-md);border-radius:50px;padding:9px 16px;font-size:0.72rem;letter-spacing:0.06em;text-transform:uppercase;color:var(--text2);cursor:pointer;font-family:'Inter',sans-serif">↗ Compartilhar este informativo</button>
-      </div>
-    </div>`;
+  if(!D.news.length){el.innerHTML='<p style="color:var(--text2);padding:20px">Nenhum informativo ainda.</p>';return;}
+  const info=D.news.map((n,idx)=>({n,idx,tags:newsTags(n)}));
+  const used=[]; info.forEach(x=>x.tags.forEach(t=>{ if(!used.includes(t)) used.push(t); }));
+  if(newsFilter!=='Todos'&&!used.includes(newsFilter)) newsFilter='Todos';
+  const list=info.filter(x=>newsFilter==='Todos'||x.tags.includes(newsFilter));
+  const chips=['Todos',...Object.keys(NEWS_TAGS).filter(t=>used.includes(t))].map(t=>`<button class="nfchip${t===newsFilter?' on':''}" onclick="setNewsFilter(${attrJson(t)})">${esc(t)}</button>`).join('');
+  const cards=list.map((x,k)=>{
+    const {n,idx,tags}=x, cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
+    const bg=cov?`background-image:url('${String(cov).replace(/'/g,"%27")}')`:`background-image:linear-gradient(145deg,${tg.c1},${tg.c2})`;
+    return `<button class="ncard${k===0&&newsFilter==='Todos'?' big':''}" style="${bg}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
+      ${cov?'':`<svg class="ncic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg>`}
+      <div class="nctop"><div class="nctags">${tagChipsHtml(tags.slice(0,2),'nctag')}</div>${idx===0?'<span class="ncnew">Novo</span>':''}</div>
+      <div class="ncbot"><div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div><div class="ncsum">${esc(n.summary||'')}</div></div>
+    </button>`;
   }).join('');
+  el.innerHTML=`<div class="nfilters">${chips}</div><div class="ngrid">${cards}</div>`;
   renderPrayerPartner();
 }
-
-function toggleNi(id){
-  const body=document.getElementById('nb-'+id),tog=document.getElementById('ntog-'+id),item=document.getElementById('ni-'+id);
-  const open=body.classList.toggle('open');
-  tog.querySelector('span:last-child').textContent=open?'↑':'↓';
-  tog.querySelector('span:first-child').textContent=open?'Fechar':'Ler informativo completo';
-  item.classList.toggle('open',open);
-  if(open){ track('read-'+id); try{ loadNiSocial(id); }catch(e){} }
+function openReader(id){
+  const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return;
+  const tags=newsTags(n), cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
+  const hero=cov?`<div class="rdhero" style="background-image:url('${String(cov).replace(/'/g,"%27")}')"></div>`
+    :`<div class="rdhero ph" style="background-image:linear-gradient(145deg,${tg.c1},${tg.c2})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg></div>`;
+  const pr=n.prayers&&n.prayers.length?`<div class="rdpr"><h5>Pedidos de oração</h5><ul>${n.prayers.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:'';
+  const vids=[n.video,n.video2].map((v,i)=>v&&ytId(v)?`<div class="nvid"><iframe src="https://www.youtube.com/embed/${ytId(v)}" allowfullscreen loading="lazy"></iframe></div>`:'').join('');
+  let r=document.getElementById('reader');
+  if(!r){ r=document.createElement('div'); r.id='reader'; r.className='reader'; document.body.appendChild(r); }
+  r.innerHTML=`<div class="rdbar"><button class="rdbtn" onclick="closeReader()" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="rdbtn" onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary||'')})" aria-label="Compartilhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg></button></div>
+    ${hero}
+    <article class="rdart">
+      <div class="rdtags">${tagChipsHtml(tags,'rdtag')}</div>
+      <h1 class="rdh1">${esc(n.name)}</h1>
+      <div class="rddate">${esc(n.date||'')}</div>
+      ${n.summary?`<p class="rdlead">${esc(n.summary)}</p>`:''}
+      <div class="rdbody">${newsBodyHtml(n,!!cov&&!!cov.length&&coverInBody(n,cov))}${vids}</div>
+      ${pr}
+      <div class="rdsign">${esc(n.sign||'Com carinho, Bruno e Malu').replace(/\n/g,'<br>')}</div>
+      <div class="nisocial" id="soc-${n.id}"></div>
+    </article>`;
+  r.classList.add('open'); r.scrollTop=0; document.body.classList.add('rdopen');
+  track('read-'+n.id); try{ loadNiSocial(n.id); }catch(e){}
 }
+function closeReader(){ const r=document.getElementById('reader'); if(r){ r.classList.remove('open'); r.innerHTML=''; } document.body.classList.remove('rdopen'); }
+function toggleNi(id){ openReader(id); }
 
 function calcAge(birth){
   const now=new Date(); let y=now.getFullYear()-birth.getFullYear(),m=now.getMonth()-birth.getMonth();
@@ -2835,3 +2857,11 @@ async function testeLocal(){
   try{ const r=await navigator.serviceWorker.ready; await r.showNotification('Teste do Grão',{body:'Este aparelho mostra notificações.',icon:'/grao/icon-192.png',badge:'/grao/icon-192.png',data:{url:'/grao/'}}); }
   catch(e){ toast('Não foi possível mostrar: '+e.message); }
 }
+
+// Tags do informativo (escolhidas no editor)
+function renderTagPicker(sel){
+  const el=document.getElementById('nTags'); if(!el) return;
+  el.innerHTML=Object.keys(NEWS_TAGS).map(t=>`<button type="button" class="ntg${(sel||[]).includes(t)?' on':''}" data-tag="${esc(t)}" onclick="this.classList.toggle('on')">${esc(t)}</button>`).join('');
+}
+function tagsFromPicker(){ return [...document.querySelectorAll('#nTags .ntg.on')].map(b=>b.dataset.tag); }
+document.addEventListener('DOMContentLoaded',()=>{ try{ renderTagPicker([]); }catch(e){} });
