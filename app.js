@@ -1426,12 +1426,12 @@ function ytId(u){if(!u)return null;const m=u.match(/(?:v=|youtu\.be\/)([^&\n?#]+
 
 // ══ Informativos: grade de cartões, tags e leitor ══
 const NEWS_TAGS={
-  'Família':{ic:'#if',c1:'#C9773F',c2:'#8A4B2A'},
-  'Igreja':{ic:'#ih',c1:'#5F8A5C',c2:'#375636'},
-  'Missões':{ic:'#igl',c1:'#3F8594',c2:'#244F5C'},
-  'Ensino':{ic:'#ibk',c1:'#8F5FA3',c2:'#5A3A6B'},
-  'Oração':{ic:'#ihands',c1:'#BA4D61',c2:'#7E2F3E'},
-  'Parceria':{ic:'#ihrt',c1:'#CFA03F',c2:'#8A6521'}
+  'Família':{ac:'#E8A870',ic:'#if',c1:'#C9773F',c2:'#8A4B2A'},
+  'Igreja':{ac:'#9CCB9A',ic:'#ih',c1:'#5F8A5C',c2:'#375636'},
+  'Missões':{ac:'#7FC4D4',ic:'#igl',c1:'#3F8594',c2:'#244F5C'},
+  'Ensino':{ac:'#CDA6DE',ic:'#ibk',c1:'#8F5FA3',c2:'#5A3A6B'},
+  'Oração':{ac:'#EE93A5',ic:'#ihands',c1:'#BA4D61',c2:'#7E2F3E'},
+  'Parceria':{ac:'#EBC96F',ic:'#ihrt',c1:'#CFA03F',c2:'#8A6521'}
 };
 let newsFilter='Todos';
 function newsPlain(n){ return ((n.name||'')+' '+(n.summary||'')+' '+(n.content||'')+' '+(n.contentHtml||'').replace(/<[^>]+>/g,' ')).toLowerCase(); }
@@ -1453,6 +1453,24 @@ function coverInBody(n,cov){
   return !!(n.content&&n.content.includes('[FOTO:0]')&&(n.photos||[])[0]===cov);
 }
 function tagChipsHtml(tags,cls){ return tags.map(t=>`<span class="${cls}">${esc(t)}</span>`).join(''); }
+function newsMotif(t,c,o){
+  const s=`fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity="${o}"`, f=`fill="${c}" opacity="${o*.35}"`;
+  switch(t){
+    case 'Igreja': return `<g ${s}><path d="M-34 120V58a34 34 0 0 1 68 0v62"/><path d="M-20 120V60a20 20 0 0 1 40 0v60"/><path d="M-7 120V62a7 7 0 0 1 14 0v58"/></g>`;
+    case 'Missões': return `<g ${s}><circle r="46"/><ellipse rx="20" ry="46"/><path d="M-46 0H46M-40 -22H40M-40 22H40"/></g>`;
+    case 'Ensino': return `<g ${f}><rect x="-44" y="-34" width="70" height="14" rx="7"/><rect x="-44" y="-10" width="92" height="14" rx="7"/><rect x="-44" y="14" width="56" height="14" rx="7"/></g>`;
+    case 'Oração': return `<g ${s}><path d="M-40 40C-40 0 -10 -10 0 -40"/><path d="M-20 40C-20 10 10 0 20 -30"/><path d="M0 40C0 20 24 12 40 -14"/></g>`;
+    case 'Parceria': return `<g ${s}><circle cx="-16" r="30"/><circle cx="16" r="30"/></g>`;
+    default: return `<g ${s}><circle cx="-18" cy="10" r="26"/><circle cx="18" cy="10" r="26"/><circle cx="0" cy="-16" r="26"/></g>`;
+  }
+}
+function newsArt(n,tags){
+  const id=(parseInt(String(n.id).slice(-3))||1), p=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'], q=tags[1]&&NEWS_TAGS[tags[1]];
+  const x=140+(id%4)*6;
+  return `<svg viewBox="0 0 220 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${q?`<g transform="translate(${64-(id%3)*6} 66) scale(.6)">${newsMotif(tags[1],q.ac,.55)}</g>`:''}
+    <g transform="translate(${x} 60) scale(.92)">${newsMotif(tags[0],p.ac,.9)}</g></svg>`;
+}
 function newsBodyHtml(n,skipCover){
   const photos=(n.photos||[]).filter(Boolean);
   if(n.contentHtml) return skipCover?n.contentHtml.replace(/<img[^>]*>/i,''):n.contentHtml;
@@ -1478,12 +1496,11 @@ function renderNews(){
   const list=info.filter(x=>newsFilter==='Todos'||x.tags.includes(newsFilter));
   const chips=['Todos',...Object.keys(NEWS_TAGS).filter(t=>used.includes(t))].map(t=>`<button class="nfchip${t===newsFilter?' on':''}" onclick="setNewsFilter(${attrJson(t)})">${esc(t)}</button>`).join('');
   const cards=list.map((x,k)=>{
-    const {n,idx,tags}=x, cov=newsCover(n), tg=NEWS_TAGS[tags[0]]||NEWS_TAGS['Família'];
-    const bg=`background-image:linear-gradient(145deg,${tg.c1},${tg.c2})`;
-    return `<button class="ncard${k===0&&newsFilter==='Todos'?' big':''}" style="${bg}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
-      <svg class="ncic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><use href="${tg.ic}"/></svg>
-      <div class="nctop"><div class="nctags">${tagChipsHtml(tags.slice(0,2),'nctag')}</div>${idx===0?'<span class="ncnew">Novo</span>':''}</div>
-      <div class="ncbot">${cov?`<span class="ncthumb" style="background-image:url('${String(cov).replace(/'/g,"%27")}')"></span>`:''}<div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div><div class="ncsum">${esc(n.summary||'')}</div></div>
+    const {n,idx,tags}=x, big=k===0&&newsFilter==='Todos', ac=(NEWS_TAGS[tags[0]]||NEWS_TAGS['Família']).ac;
+    return `<button class="ncard${big?' big':''}" style="--ac:${ac}" onclick="openReader(${n.id})" aria-label="${esc(n.name)}">
+      <div class="ncart">${newsArt(n,tags)}${idx===0?'<span class="ncnew">Novo</span>':''}</div>
+      <div class="ncbot"><div class="ncdate">${esc(n.date||'')}</div><div class="nctitle">${esc(n.name)}</div>${big?`<div class="ncsum">${esc(n.summary||'')}</div>`:''}
+      <div class="nctl"><i></i>${tags.slice(0,2).map(esc).join(' · ')}</div></div>
     </button>`;
   }).join('');
   el.innerHTML=`<div class="nfilters">${chips}</div><div class="ngrid">${cards}</div>`;

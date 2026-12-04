@@ -475,3 +475,21 @@ body.rdopen .tab-bar{visibility:hidden}
 .rdgal.g1{grid-template-columns:minmax(0,52%)}
 .rdgal.g2{grid-template-columns:repeat(2,1fr)}
 .rdgal img{margin:0}
+
+/* ══ Informativos v3: cartões discretos com arte abstrata ══ */
+.ngrid{gap:12px}
+.ncard{aspect-ratio:auto!important;padding:0!important;justify-content:flex-start!important;background:#42291F!important;border:1px solid rgba(255,235,210,.10)!important;border-radius:20px!important;box-shadow:none!important;color:#FDF5EC}
+.ncard::before,.ncic,.ncthumb,.nctop,.ncard .nctags{display:none!important}
+.ncart{position:relative;height:112px;background:color-mix(in srgb,var(--ac) 14%,#42291F);overflow:hidden}
+.ncard.big .ncart{height:150px}
+.ncart svg{position:absolute;inset:0;width:100%;height:100%}
+.ncnew{position:absolute;left:12px;top:12px;background:var(--ac);color:#2B1B13;font:700 .64rem 'Inter',sans-serif;padding:4px 9px;border-radius:50px;text-transform:uppercase;letter-spacing:.07em}
+.ncard .ncbot{padding:12px 14px 14px;gap:5px}
+.ncard .ncdate{font:600 .64rem 'Inter',sans-serif;letter-spacing:.1em;color:rgba(253,245,236,.62);text-shadow:none}
+.ncard .nctitle{font-size:1.06rem;text-shadow:none}
+.ncard.big .nctitle{font-size:1.45rem}
+.ncard .ncsum{color:rgba(253,245,236,.78);text-shadow:none;font-size:.88rem}
+.nctl{display:flex;align-items:center;gap:7px;margin-top:4px;font:600 .72rem 'Inter',sans-serif;color:var(--ac)}
+.nctl i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
+
+.ncart{height:104px}.ncard.big .ncart{height:128px}.nctl{white-space:nowrap}
