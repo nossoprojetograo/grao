@@ -58,7 +58,8 @@ function welcome({ nome, genero }) {
   };
 }
 
-function news({ nome, titulo, resumo }) {
+function news({ nome, titulo, resumo, id }) {
+  const link = APP_URL + (id ? '#informativo/' + id : '');
   const n = esc(firstName(nome));
   const html = layout({
     preheader: String(resumo || '').slice(0, 110),
@@ -70,11 +71,12 @@ function news({ nome, titulo, resumo }) {
         <div style="font-size:14px;line-height:1.6;color:#5A4333">${esc(resumo)}</div>
       </div>`,
     buttonLabel: 'Ler o informativo',
+    buttonUrl: link,
   });
   return {
     subject: `Novo informativo: ${titulo}`,
     html,
-    text: `Olá, ${firstName(nome)}! Saiu um novo informativo: ${titulo}\n${resumo}\n\nLeia em ${APP_URL}\n\nCom carinho, Bruno, Malu, Tom e Cauê`,
+    text: `Olá, ${firstName(nome)}! Saiu um novo informativo: ${titulo}\n${resumo}\n\nLeia em ${link}\n\nCom carinho, Bruno, Malu, Tom e Cauê`,
   };
 }
 
