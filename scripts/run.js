@@ -77,8 +77,11 @@ async function mandar(ctx, p, tpl) {
 
 // ── Push ─────────────────────────────────────────────────────────────────
 async function pushTodos(ctx, { title, body, url }) {
+  // Administradores saem dos avisos aos parceiros: só recebem o que é de administração.
+  const adm = await ctx.db.collection('profiles').where('admin', '==', true).get();
+  const admUids = new Set(adm.docs.map((d) => d.id));
   const snap = await ctx.db.collection('pushTokens').get();
-  const tokens = [...new Set(snap.docs.map((d) => d.id))];
+  const tokens = [...new Set(snap.docs.filter((d) => !admUids.has(d.data().uid)).map((d) => d.id))];
   return pushPara(ctx, tokens, { title, body, url });
 }
 
@@ -202,9 +205,24 @@ async function pollInscricoes(ctx) {
   for (const d of snap.docs) await d.ref.update({ regPending: false });
 }
 
+// Parceiro tocou em contribuir → avisa só os administradores
+const SINAL_TXT = { clicou_cartao: 'tocou em contribuir por cartão', clicou_pix: 'tocou em contribuir por Pix', enviou_dados: 'enviou nome e e-mail para contribuir' };
+async function pollSinais(ctx) {
+  const snap = await ctx.db.collection('profiles').where('sinalPendente', '==', true).get();
+  for (const d of snap.docs) {
+    const p = d.data();
+    if (!p.admin) {
+      log(`sinal de parceria: ${p.nome} ${p.sinal}`);
+      await pushAdmins(ctx, { title: 'Alguém quer contribuir ', body: `${p.nome || 'Um parceiro'} ${SINAL_TXT[p.sinal] || 'demonstrou interesse'}. Toque para ver a jornada.`, url: '/grao/?jornada=1' });
+    }
+    await d.ref.update({ sinalPendente: false });
+  }
+}
+
 async function poll(ctx) {
   await pollRemocoes(ctx);
   await pollInscricoes(ctx);
+  await pollSinais(ctx);
   await pollBoasVindas(ctx);
   await pollInformativos(ctx);
   await pollNovidades(ctx);
@@ -226,7 +244,7 @@ async function aniversarios(ctx) {
   const hoje = hojeMaceio(ctx.now());
   const ano = Number(hoje.slice(0, 4));
   const jaTratados = new Set(); // e-mails de quem faz aniversário hoje (evita mandar duas vezes)
-  const lista = await parceiros(ctx, { incluirAdmin: true });
+  const lista = await parceiros(ctx);
   for (const p of lista) {
     if (!ehAniversarioHoje(p.nascimento, hoje)) continue;
     jaTratados.add(String(p.email).toLowerCase());
@@ -265,7 +283,7 @@ function datasDaFicha(f) {
   (f.filhos || []).forEach((x) => { if (x && x.nascimento) out.push({ quem: x.nome || 'Filho(a)', rel: `filho(a) de ${nome}`, nasc: x.nascimento }); });
   return out;
 }
-const vale = (f) => f.categoria !== 'inscrito' || f.destaque === true;
+const vale = (f) => !f.arquivado && (f.categoria !== 'inscrito' || f.destaque === true);
 async function alertaFamilia(ctx) {
   const hoje = hojeMaceio(ctx.now());
   const ref = ctx.db.collection('system').doc('state');
@@ -340,6 +358,7 @@ async function resumoSemanal(ctx) {
   const fichas = await ctx.db.collection('parceiros_mensais').get();
   for (const doc of fichas.docs) {
     const f = doc.data();
+    if (f.arquivado) continue;
     const p = proximoContato(f);
     if (p && p <= lim) {
       const dias = Math.round((Date.parse(p) - Date.parse(hoje)) / 86400000);

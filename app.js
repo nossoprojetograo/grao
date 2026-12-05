@@ -371,7 +371,12 @@ function renderShares(){
   }).catch(e=>{ console.log('renderShares error:',e); el.innerHTML='<p style="font-size:0.82rem;color:var(--text3)">Não foi possível carregar.</p>'; });
 }
 
-const ADMIN_TABS = ['pendentes','parceiros','config','novo','antigos','oracao','caminhada','metricas','historico'];
+const ADMIN_GROUPS = {
+  pessoas:  [['pendentes','Acessos'],['parceiros','Acompanhamento']],
+  conteudo: [['novo','Novo informativo'],['antigos','Informativos'],['oracao','Oração'],['caminhada','Linha do tempo'],['config','Início e avisos']],
+  dados:    [['metricas','Métricas'],['funil','Parceria e jornada'],['historico','Histórico']]
+};
+const ADMIN_TABS = ['pendentes','parceiros','config','novo','antigos','oracao','caminhada','metricas','funil','historico'];
 let adminCurrentTab = null;
 
 function moveNewsFormTo(where){
@@ -379,6 +384,17 @@ function moveNewsFormTo(where){
   const slot = document.getElementById(where==='antigos' ? 'newsFormAntigosSlot' : 'newsFormNovoSlot');
   if(block && slot) slot.appendChild(block);
 }
+
+function adminGroupOf(tab){ return Object.keys(ADMIN_GROUPS).find(g=>ADMIN_GROUPS[g].some(x=>x[0]===tab)); }
+function renderAdminSub(tab){
+  const el=document.getElementById('adSub'); if(!el) return;
+  const g=adminGroupOf(tab);
+  if(!g){ el.style.display='none'; return; }
+  const n=parseInt((document.getElementById('menuPendN')||{}).textContent)||0;
+  el.innerHTML=ADMIN_GROUPS[g].map(([t,l])=>`<button class="${t===tab?'on':''}" onclick="showAdminTab('${t}')">${l}${t==='pendentes'&&n?'<span class="bd">'+n+'</span>':''}</button>`).join('');
+  el.style.display='flex';
+}
+function showAdminGroup(g){ showAdminTab(ADMIN_GROUPS[g][0][0]); }
 
 function showAdminTab(tab){
   document.getElementById('adminMenu').style.display = 'none';
@@ -391,8 +407,11 @@ function showAdminTab(tab){
   if(tab==='historico'){ try{ loadAudit(); }catch(e){} }
   if(tab==='pendentes'){ try{ loadPending(); renderUserList(); loadAdmins(); }catch(e){} }
   if(tab==='metricas'){ try{ loadAdoption(); }catch(e){} }
+  if(tab==='funil'){ try{ loadFunil(); }catch(e){} }
   adminCurrentTab = tab;
+  renderAdminSub(tab);
   document.getElementById('adminBackBtn').textContent = '← Menu';
+  const c=document.getElementById('adminScreen'); if(c) c.scrollTop=0;
 }
 
 function showAdminMenu(){
@@ -400,6 +419,7 @@ function showAdminMenu(){
   ADMIN_TABS.forEach(t=>{
     document.querySelectorAll('.adtabsec[data-tab="'+t+'"]').forEach(el=>{ el.style.display = 'none'; });
   });
+  const sb=document.getElementById('adSub'); if(sb) sb.style.display='none';
   adminCurrentTab = null;
   document.getElementById('adminBackBtn').textContent = '← Voltar';
 }
@@ -1434,6 +1454,7 @@ function updatePartnerLang(){
 }
 
 function track(a){
+  try{ jFromTrack(a); }catch(e){}
   // Admin activity (that's you, testing/managing) is excluded from engagement
   // metrics on purpose — these numbers should reflect real partners, not you
   // checking the app.
@@ -1768,7 +1789,7 @@ function loadMensais(filter){
       try{ renderNextBdays([]); renderCuidar([]); }catch(e){}
       return;
     }
-    let docs = snap.docs.map(doc=>({id:doc.id,...doc.data()}));
+    let docs = snap.docs.map(doc=>({id:doc.id,...doc.data()})).filter(x=>!x.arquivado);
     _mensaisById = {}; docs.forEach(x=>{ _mensaisById[x.id]=x; });
     try{ renderNextBdays(docs); renderCuidar(docs); }catch(e){}
     if(filter && filter!=='todos') docs=docs.filter(d=>d.tipo===filter);
@@ -1999,6 +2020,7 @@ let contType = 'cartao';
 let contValue = 0;
 
 function openContribuicao(tipo){
+  try{ jtrack(tipo==='pix'?'clicou_pix':'clicou_cartao'); }catch(e){}
   contType = tipo;
   contValue = 0;
   document.body.appendChild(document.getElementById('contribuicaoModal'));
@@ -2031,6 +2053,7 @@ function openContribuicao(tipo){
 }
 
 function contSelectVal(v){
+  try{ jtrack('escolheu_valor','R$ '+v); }catch(e){}
   contValue = v;
   document.getElementById('contCustom').value = '';
   document.querySelectorAll('[id^="cvb_"]').forEach(b=>{
@@ -2074,6 +2097,7 @@ function contPay(){
     senha:`Valor: R$ ${contValue} | E-mail: ${email} | Tel: ${phone||'—'} | Via: ${contType}`
   }).catch(()=>{});
   track('contribuicao-'+contType);
+  try{ jtrack('enviou_dados',contType+' · R$ '+contValue); }catch(e){}
   if(contType==='cartao'){
     const stripeLink=STRIPE_LINKS&&STRIPE_LINKS.geral?STRIPE_LINKS.geral:null;
     if(stripeLink){
@@ -2081,10 +2105,10 @@ function contPay(){
       document.getElementById('contSuccess').style.display='block';
       const msgEl=document.getElementById('contSuccessMsg');
       msgEl.innerHTML='Redirecionando para o pagamento seguro...<br><br>'+
-        '<a href="'+stripeLink+'?prefilled_email='+encodeURIComponent(email)+'" '+
+        '<a onclick="jtrack(\'foi_pagamento\')" href="'+stripeLink+'?prefilled_email='+encodeURIComponent(email)+'" '+
         'style="display:inline-block;margin-top:8px;background:var(--accent);color:var(--bg-deep);padding:11px 24px;border-radius:var(--r-md);font-size:0.78rem;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;text-decoration:none">'+
         ' Ir para o pagamento</a>';
-      setTimeout(()=>{ window.location.href=stripeLink+'?prefilled_email='+encodeURIComponent(email); },1500);
+      setTimeout(()=>{ try{ jtrack('foi_pagamento'); }catch(e){} window.location.href=stripeLink+'?prefilled_email='+encodeURIComponent(email); },1500);
     } else {
       if(btn){btn.textContent='Confirmar e continuar';btn.disabled=false;}
       err.textContent='Link de pagamento não configurado. Use o Pix por enquanto.';err.style.display='block';
@@ -2106,6 +2130,7 @@ function closeContribuicao(){
 }
 
 function copyPix(){
+  try{ jtrack('copiou_pix'); }catch(e){}
   const key = 'nossoprojetograo@gmail.com';
   navigator.clipboard.writeText(key)
   .then(()=>{
@@ -2245,6 +2270,7 @@ function metricKey(s){ return String(s||'').replace(/[.~*\/\[\]]/g,' ').replace(
 
 // Cliques nas abas do menu (admin não conta, igual ao track())
 function trackTab(t){
+  try{ jTab(t); }catch(e){}
   if(!me || me.admin) return;
   try{
     const inc = firebase.firestore.FieldValue.increment;
@@ -2646,8 +2672,9 @@ function discardDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} cl
 // Toque na notificação de nova inscrição → abre direto a lista para aceitar
 function abrirPendentes(){
   if(!me || !me.admin){ window.__abrirPendentes=true; return; }
-  window.__abrirPendentes=false; openAdmin(); showAdminTab('pendentes');
+  window.__abrirPendentes=false; openAdmin(); showAdminTab(window.__abrirFunil?'funil':'pendentes'); window.__abrirFunil=false;
 }
+if(/[?&]jornada=1/.test(location.search)){ window.__abrirFunil=true; window.__abrirPendentes=true; try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 if(/[?&]aprovar=1/.test(location.search)){ window.__abrirPendentes=true; try{ history.replaceState(null,'',location.pathname); }catch(e){} }
 if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.go==='aprovar') abrirPendentes(); }); }
 
@@ -2871,6 +2898,7 @@ async function trackPerfil(){
     const upd={ lastSeenAt:agora, acessos:inc(1) };
     if(souStandalone()){ upd.standalone=true; if(!localStorage.getItem('grao_inst_logged')){ upd.installedAt=agora; localStorage.setItem('grao_inst_logged','1'); } }
     await getDb().collection('profiles').doc(u.uid).update(upd);
+    jStart();
   }catch(e){}
 }
 function marcarPushAtivo(){
@@ -2942,6 +2970,7 @@ async function setAdmin(uid,flag){
   if(!confirm(flag?`Dar acesso de administrador a ${p.nome||p.email}? Poderá ver e editar tudo neste painel.`:`Remover o acesso de administrador de ${p.nome||p.email}?`)) return;
   try{
     await getDb().collection('profiles').doc(uid).update({admin:flag});
+    if(flag){ try{ const fs=await getDb().collection('parceiros_mensais').where('profileUid','==',uid).get(); for(const f of fs.docs) await f.ref.update({arquivado:true,categoria:'admin'}); }catch(e){} }
     p.admin=flag; logAcao((flag?'Deu acesso de admin a ':'Removeu o admin ')+(p.nome||p.email));
     toast(flag?'Agora é administrador.':'Admin removido.'); closePerfil(); loadAdmins(); renderUserList();
   }catch(e){ toast('Erro: '+e.message); }
@@ -3058,3 +3087,130 @@ function maybeWelcome(){
 }
 async function wlAtivar(){ await enablePush(); const st=pushState(); if(st==='granted'){ document.getElementById('wlPushBtn').style.display='none'; document.getElementById('wlPushHint').textContent='Notificações ativadas.'; } }
 function closeWelcome(){ try{ localStorage.setItem('grao_welcomed','1'); }catch(e){} document.getElementById('welcomeModal').style.display='none'; }
+
+
+// ══ Jornada de cada parceiro (guardada no próprio perfil; admin não conta) ══
+const J_LABEL={
+  login:'Entrou no app', aba_home:'Abriu o Início', aba_about:'Abriu a Família', aba_news:'Abriu Notícias', aba_journey:'Abriu a Caminhada', aba_partner:'Abriu a Parceria',
+  clicou_cartao:'Tocou em contribuir por cartão', clicou_pix:'Tocou em contribuir por Pix', escolheu_valor:'Escolheu um valor', enviou_dados:'Enviou nome e e-mail para contribuir',
+  foi_pagamento:'Abriu a página de pagamento', copiou_pix:'Copiou a chave Pix', abriu_informativo:'Abriu um informativo', curtiu:'Curtiu um informativo', comentou:'Comentou num informativo',
+  grupo_oracao:'Tocou no grupo de oração', grupo_geral:'Tocou no grupo do WhatsApp', ver_informativos:'Tocou em "Ver informativos"', compartilhou:'Compartilhou o app'
+};
+const J_SINAIS=['clicou_cartao','clicou_pix','enviou_dados'];
+let _JM=null,_JT=[],_Jq=[],_Jtab=null,_JtabAt=0;
+function jKey(e){ return String(e).toLowerCase().replace(/[^a-z0-9_]/g,'_').slice(0,40); }
+function jFromTrack(a){
+  a=String(a||'');
+  if(a.indexOf('read-')===0) return jtrack('abriu_informativo',a.slice(5));
+  if(a.indexOf('like-')===0) return jtrack('curtiu',a.slice(5));
+  if(a.indexOf('comment-')===0) return jtrack('comentou',a.slice(8));
+  if(a==='wa-prayer') return jtrack('grupo_oracao');
+  if(a==='wa-group') return jtrack('grupo_geral');
+  if(a==='ver-noticias') return jtrack('ver_informativos');
+}
+async function jStart(){
+  const u=getAuth().currentUser; if(!u||!me||me.admin||_JM) return;
+  try{
+    const snap=await getDb().collection('profiles').doc(u.uid).get(), j=(snap.data()||{}).jornada||{};
+    _JM=j.marcos||{}; _JT=Array.isArray(j.trilha)?j.trilha:[];
+  }catch(e){ _JM={}; }
+  const inc=firebase.firestore.FieldValue.increment, now=new Date().toISOString(), upd={'jornada.ultimo':now,'jornada.sessoes':inc(1)};
+  if(!_JM.login){ upd['jornada.marcos.login']=now; _JM.login=now; }
+  if(!_JM.primeiro) { upd['jornada.primeiro']=now; _JM.primeiro=now; }
+  try{ await getDb().collection('profiles').doc(u.uid).update(upd); }catch(e){}
+  const q=_Jq; _Jq=[]; q.forEach(x=>jtrack(x[0],x[1]));
+  jTab(document.querySelector('.view.active')?.id.replace('view-','')||'home');
+}
+function jtrack(e,d){
+  if(!me||me.admin) return;
+  if(!_JM){ _Jq.push([e,d]); return; }
+  const u=getAuth().currentUser; if(!u) return;
+  const k=jKey(e), now=new Date().toISOString(), inc=firebase.firestore.FieldValue.increment;
+  const upd={'jornada.ultimo':now,['jornada.cont.'+k]:inc(1)};
+  const primeira=!_JM[k];
+  if(primeira){ upd['jornada.marcos.'+k]=now; _JM[k]=now; }
+  _JT.push(d?{e:k,t:now,d:String(d).slice(0,60)}:{e:k,t:now}); if(_JT.length>60) _JT=_JT.slice(-60);
+  upd['jornada.trilha']=_JT;
+  if(primeira && J_SINAIS.indexOf(k)>=0){ upd.sinalPendente=true; upd.sinal=k; upd.sinalAt=now; }
+  getDb().collection('profiles').doc(u.uid).update(upd).catch(()=>{});
+}
+function jFlush(){
+  if(!_Jtab||!_JtabAt||!_JM) return;
+  const seg=Math.min(900,Math.round((Date.now()-_JtabAt)/1000)); _JtabAt=0;
+  const u=getAuth().currentUser; if(!u||seg<1) return;
+  const inc=firebase.firestore.FieldValue.increment;
+  getDb().collection('profiles').doc(u.uid).update({['jornada.abas.'+_Jtab+'.seg']:inc(seg),'jornada.seg':inc(seg),'jornada.ultimo':new Date().toISOString()}).catch(()=>{});
+}
+function jTab(t){
+  if(!me||me.admin) return;
+  if(!_JM){ _Jtab=t; return; }
+  jFlush(); _Jtab=t; _JtabAt=Date.now();
+  const u=getAuth().currentUser; if(!u) return;
+  const inc=firebase.firestore.FieldValue.increment;
+  getDb().collection('profiles').doc(u.uid).update({['jornada.abas.'+t+'.n']:inc(1)}).catch(()=>{});
+  jtrack('aba_'+t);
+}
+document.addEventListener('visibilitychange',()=>{ try{ if(document.hidden) jFlush(); else if(_Jtab&&_JM) _JtabAt=Date.now(); }catch(e){} });
+window.addEventListener('pagehide',()=>{ try{ jFlush(); }catch(e){} });
+
+
+// ══ Admin: funil de parceria e jornada por pessoa ══
+function filterUserList(q){
+  q=String(q||'').toLowerCase().trim();
+  document.querySelectorAll('#userList .adrow').forEach(r=>{ r.style.display=(!q||r.textContent.toLowerCase().indexOf(q)>=0)?'':'none'; });
+}
+const J_ETAPAS=[
+  ['Abriram o app', p=>(p.acessos>0)||!!(p.jornada&&p.jornada.marcos&&p.jornada.marcos.login)],
+  ['Viram a aba Parceria', p=>jM(p,'aba_partner')],
+  ['Tocaram em Cartão ou Pix', p=>jM(p,'clicou_cartao')||jM(p,'clicou_pix')],
+  ['Escolheram um valor', p=>jM(p,'escolheu_valor')],
+  ['Enviaram nome e e-mail', p=>jM(p,'enviou_dados')],
+  ['Chegaram ao pagamento ou copiaram o Pix', p=>jM(p,'foi_pagamento')||jM(p,'copiou_pix')]
+];
+function jM(p,k){ return !!(p.jornada&&p.jornada.marcos&&p.jornada.marcos[k]); }
+const J_ATE=['Abriu o app','Viu a aba Parceria','Tocou em Cartão ou Pix','Escolheu um valor','Enviou nome e e-mail','Chegou ao pagamento ou copiou o Pix'];
+function jEtapaAtual(p){ let n=0; J_ETAPAS.forEach((e,i)=>{ if(e[1](p)) n=i+1; }); return n; }
+function fmtSeg(s){ s=Math.round(s||0); if(s<60) return s+' s'; const m=Math.round(s/60); return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'; }
+function fmtQuando(iso){ if(!iso) return '—'; const d=new Date(iso); if(isNaN(d)) return '—'; const dias=Math.floor((Date.now()-d)/86400000); const hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); return (dias<=0?'hoje':dias===1?'ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' às '+hm; }
+async function loadFunil(){
+  const bars=document.getElementById('funilBars'), sin=document.getElementById('funilSinais'), pes=document.getElementById('funilPessoas'); if(!bars) return;
+  try{
+    const snap=await getDb().collection('profiles').where('status','==','approved').get();
+    const ps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>!p.admin);
+    window._jPs={}; ps.forEach(p=>{ window._jPs[p.id]=p; });
+    if(!ps.length){ bars.innerHTML='<p style="font-size:.82rem;color:var(--text3)">Ainda não há parceiros aprovados.</p>'; sin.innerHTML=pes.innerHTML=''; return; }
+    const N=ps.length; let ant=N;
+    bars.innerHTML=`<div class="fbar"><div class="fh"><span>Parceiros aprovados</span><b>${N}</b></div><div class="ft"><div class="ff" style="width:100%"></div></div></div>`+J_ETAPAS.map(([t,f],i)=>{
+      const n=ps.filter(f).length, pct=Math.round(n/N*100), prev=ant?Math.round(n/ant*100):0; const r=`<div class="fbar"><div class="fh"><span>${t}</span><b>${n}</b></div><div class="ft"><div class="ff" style="width:${Math.max(n?3:0,pct)}%"></div></div><div class="fs">${pct}% de todos${i>0?' · '+prev+'% de quem chegou ao passo anterior':''}</div></div>`; ant=n; return r; }).join('');
+    const sinal=ps.filter(p=>jEtapaAtual(p)>=3).sort((a,b)=>String((b.jornada||{}).ultimo||'').localeCompare(String((a.jornada||{}).ultimo||'')));
+    sin.innerHTML=sinal.length?sinal.map(p=>jLinha(p,true)).join(''):'<p style="font-size:.82rem;color:var(--text3)">Ninguém tocou em contribuir ainda. Quando alguém tocar, aparece aqui com até onde chegou.</p>';
+    const todos=[...ps].sort((a,b)=>String((b.jornada||{}).ultimo||b.lastSeenAt||'').localeCompare(String((a.jornada||{}).ultimo||a.lastSeenAt||'')));
+    pes.innerHTML=todos.map(p=>jLinha(p,false)).join('');
+  }catch(e){ bars.innerHTML='<p style="font-size:.82rem;color:var(--red)">Não foi possível carregar: '+esc(e.message)+'</p>'; }
+}
+function jLinha(p,comEtapa){
+  const j=p.jornada||{}, et=jEtapaAtual(p), nome=et?J_ATE[et-1]:'Ainda não abriu';
+  const sub=(comEtapa?'Chegou até: '+nome+' · ':'')+(j.ultimo||p.lastSeenAt?'último acesso '+fmtQuando(j.ultimo||p.lastSeenAt):'sem acessos registrados')+(j.sessoes?' · '+j.sessoes+' aberturas':'')+(j.seg?' · '+fmtSeg(j.seg)+' no app':'');
+  return `<div class="adrow" style="cursor:pointer" onclick='showJornada(${JSON.stringify(p.id)})'><div class="adri"><div class="adrt">${esc(p.nome||p.email)}${!comEtapa&&et>=3?'<span class="jchip">quer contribuir</span>':''}</div><div class="adrm">${sub}</div></div><span style="color:var(--text3);font-size:1.2rem">›</span></div>`;
+}
+function showJornada(uid){
+  const p=(window._jPs||{})[uid]; if(!p) return; const j=p.jornada||{};
+  document.getElementById('jnNome').textContent=p.nome||p.email;
+  const abas=Object.entries(j.abas||{}).filter(([,v])=>v&&(v.n||v.seg)).sort((a,b)=>(b[1].seg||0)-(a[1].seg||0));
+  const topo=Math.max(1,...abas.map(([,v])=>v.seg||0));
+  const trilha=(Array.isArray(j.trilha)?j.trilha:[]).filter(x=>x.e!=='aba_home'||true);
+  const et=jEtapaAtual(p);
+  const lin=(r,v)=>v?`<div style="padding:9px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px"><span style="font-size:.8rem;color:var(--text3)">${r}</span><span style="font-size:.9rem;color:var(--text);text-align:right">${v}</span></div>`:'';
+  document.getElementById('jnBody').innerHTML=
+    lin('Como chegou',esc([p.how,p.cidade].filter(Boolean).join(' · ')))+
+    lin('Pediu acesso',p.requestedAt?fmtQuando(p.requestedAt):'')+lin('Aprovado',p.approvedAt?fmtQuando(p.approvedAt):'')+
+    lin('Primeiro acesso',j.primeiro?fmtQuando(j.primeiro):'')+lin('Último acesso',fmtQuando(j.ultimo||p.lastSeenAt))+
+    lin('Aberturas do app',j.sessoes||p.acessos||'')+lin('Tempo no app',j.seg?fmtSeg(j.seg):'')+
+    lin('Chegou até',et?J_ATE[et-1]:'Ainda não abriu')+
+    (abas.length?'<div class="adsl" style="margin-top:18px">Tempo em cada aba</div>'+abas.map(([k,v])=>`<div class="fbar"><div class="fh"><span>${esc(TAB_LABELS[k]||k)}</span><b>${fmtSeg(v.seg||0)} · ${v.n||0}x</b></div><div class="ft"><div class="ff" style="width:${Math.max(4,Math.round((v.seg||0)/topo*100))}%"></div></div></div>`).join(''):'')+
+    '<div class="adsl" style="margin-top:18px">Passo a passo (últimos 60 toques)</div>'+
+    (trilha.length?'<div class="jtl">'+[...trilha].reverse().map(x=>`<div class="je"><div class="jt">${esc(J_LABEL[x.e]||x.e)}${x.d?' <span style="color:var(--text3)">· '+esc(x.d)+'</span>':''}</div><div class="jw">${fmtQuando(x.t)}</div></div>`).join('')+'</div>':'<p style="font-size:.82rem;color:var(--text3)">Ainda sem toques registrados. Começa a contar quando a pessoa abrir esta versão do app.</p>')+
+    (p.whatsapp?`<a class="adbtn" style="display:block;text-align:center;text-decoration:none;margin-top:16px;background:#25D366;color:#fff" href="${waLink(p.whatsapp)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`:'');
+  const m=document.getElementById('jornadaModal'); document.body.appendChild(m); m.style.display='flex';
+}
+function closeJornada(){ document.getElementById('jornadaModal').style.display='none'; }
