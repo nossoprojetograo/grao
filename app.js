@@ -2781,17 +2781,105 @@ function loadAudit(){
 const CRM_FREQ={ financeiro:45, adotou:30, inscrito:90 };
 function crmFreq(d){ return d.destaque ? 21 : (CRM_FREQ[d.categoria]||45); }
 function isoMaisDias(base,dias){ const t=new Date(base); t.setDate(t.getDate()+dias); const p=n=>String(n).padStart(2,'0'); return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate()); }
-const CRM_STEPS=[
-  {t:'Dar as boas-vindas',s:'Mensagem pessoal agradecendo e dando boas-vindas ao Projeto Grão.',d:2},
-  {t:'Conhecer a pessoa e a família',s:'Ligação ou áudio: como estão, o que vivem e como podemos orar por eles.',d:7},
-  {t:'Compartilhar uma novidade',s:'Enviar o último informativo e perguntar o que achou.',d:21},
-  {t:'Convidar para um encontro',s:'Café, visita ou chamada de vvídeo com a família.'.replace('vvídeo','vídeo'),d:30}
-];
-function crmStep(k,d){ return k<=CRM_STEPS.length ? {n:k,...CRM_STEPS[k-1]} : {n:k,t:'Cuidado contínuo · volta '+(k-CRM_STEPS.length),s:'Um contato de carinho: perguntar como estão, orar por eles e contar uma novidade.',d:crmFreq(d)}; }
+// ── Trilhas de discipulado ──
+// A: quem já contribui (financeiro / adotou). B: quem acompanha, ora e lê os informativos, mas ainda não contribui.
+// Cada etapa: t título · s o que fazer · d dias até a próxima · m mensagem · r se não responder · a se disser que agora não dá
+const CRM_TRILHAS={
+ A:{nome:'Parceiros que contribuem',passos:[
+  {t:'Acolher e agradecer',s:'Primeiro contato pessoal: agradecer e perguntar como orar por ela.',d:2,
+   m:'Oi, {nome}! Aqui é {eu}, do Projeto Grão. Passei para te dar as boas-vindas e agradecer de coração por caminhar com a nossa família. Saber que você está com a gente nos anima muito. Como posso orar por você essa semana?',
+   r:'Oi, {nome}, tudo bem? Só passando para saber se a minha mensagem chegou. Sem pressa nenhuma, tá? Fico à disposição.',
+   a:'Sem problema, {nome}! Fico feliz só de saber que você está com a gente. Quando puder, me conta um pedido de oração e eu levo ao Senhor.'},
+  {t:'Conhecer a pessoa e a família',s:'Ligação ou áudio: como estão, o que vivem e a igreja de onde vêm.',d:7,
+   m:'{nome}, queria conhecer você melhor. Como está a sua família? E como vai a sua igreja? Se tiver uns minutinhos, adoraria ouvir por ligação ou áudio. Quero saber como orar por vocês de um jeito mais certeiro.',
+   r:'{nome}, passando de novo com carinho. Se esta semana está corrida, me conta em uma frase: pelo que posso orar por vocês agora?',
+   a:'Tudo bem, {nome}, cada tempo é de Deus. Fica combinado de falarmos quando for bom para você. Já estou orando pela sua família.'},
+  {t:'Contar a nossa história',s:'Explicar com calma o chamado da família e o que ela faz.',d:14,
+   m:'{nome}, queria te contar com calma por que estamos nesse caminho: sentimos que o Senhor nos chama para servir entre povos que ainda não ouviram o evangelho, e a nossa igreja caminha conosco. Você faz parte disso de verdade. Prefere que eu te conte por áudio ou por texto?',
+   r:'{nome}, sem pressa com a minha mensagem anterior. Quando puder, me diz se prefere áudio ou texto que eu te conto a nossa história.',
+   a:'Combinado, {nome}. Se um dia você quiser ouvir a nossa história, é só me chamar.'},
+  {t:'Compartilhar o informativo',s:'Enviar o último informativo e ouvir o que mais chamou a atenção.',d:21,
+   m:'{nome}, saiu o informativo novo, com notícias da igreja, da família e da caminhada missionária: {link}. Dá uma olhada quando puder e me conta o que mais chamou a sua atenção.',
+   r:'{nome}, caso a mensagem tenha se perdido, o informativo está aqui: {link}. É rapidinho de ler.',
+   a:'Sem pressa, {nome}! O informativo fica sempre disponível no app, quando você tiver um tempinho: {link}.'},
+  {t:'Orar juntos',s:'Pedir um motivo de oração dela e orar por ligação ou áudio.',d:21,
+   m:'{nome}, vamos orar juntos? Estamos pedindo pela nossa caminhada com a agência missionária e pela nossa igreja. Qual pedido seu posso levar ao Senhor? Se quiser, oramos por áudio ou por ligação, uns minutinhos.',
+   r:'{nome}, ontem lembrei de você nas minhas orações. Se tiver algum pedido, me manda por aqui quando puder.',
+   a:'Tudo bem, {nome}. Fica o convite aberto. Eu continuo orando por você e pela sua família.'},
+  {t:'Ouvir um testemunho',s:'Perguntar o que Deus tem feito na vida dela e celebrar junto.',d:30,
+   m:'{nome}, estou querendo ouvir como o Senhor tem agido na sua vida e na sua família. Tem algo pelo que vocês são gratos nos últimos tempos? Queremos celebrar com você. E, se quiser, conto o que Ele tem feito por aqui.',
+   r:'{nome}, voltando aqui com carinho: sempre me alegra ouvir o que Deus tem feito na vida de quem caminha conosco. Quando puder, me conta.',
+   a:'Sem problema, {nome}. Quando houver algo para celebrar, me avisa que eu comemoro junto.'},
+  {t:'Convidar para um encontro',s:'Café, visita ou chamada de vídeo com a família.',d:30,
+   m:'{nome}, que tal nos encontrarmos? Pode ser um café, uma visita ou uma chamada de vídeo, do jeito que for melhor para vocês. Podemos combinar na semana que vem?',
+   r:'{nome}, voltando ao convite do encontro. Se presencialmente estiver difícil, uma chamada de vídeo de 20 minutos já seria uma alegria.',
+   a:'Tudo bem, {nome}. Fica combinado para quando for possível. Enquanto isso, seguimos juntos em oração.'},
+  {t:'Mostrar o fruto da parceria',s:'Prestar contas de como a parceria é usada e o que Deus faz por meio dela.',d:45,
+   m:'{nome}, queria te mostrar como a sua parceria tem sido usada e o que o Senhor tem feito por meio dela. Preparei um resumo curto. Você não está ajudando de longe: você faz parte da missão. Posso te mandar?',
+   r:'{nome}, o resumo da parceria está pronto quando você quiser receber. É só dizer "pode mandar".',
+   a:'Sem pressa, {nome}. Quando for um bom momento, eu envio. Obrigado por estar conosco.'},
+  {t:'Convidar a multiplicar',s:'Pedir que indique quem queira acompanhar ou orar com a família.',d:45,
+   m:'{nome}, uma ideia: você conhece alguém que também gostaria de caminhar com a gente, orando ou acompanhando os informativos? Se quiser, mando uma mensagem pronta com o link do app para você repassar, sem compromisso.',
+   r:'{nome}, caso se lembre de alguém, me avisa que eu mando a mensagem pronta com o link do app. Sem compromisso nenhum.',
+   a:'Tudo bem, {nome}. Se algum dia vier alguém ao seu coração, a porta está aberta.'},
+  {t:'Celebrar e renovar a caminhada',s:'Celebrar o tempo juntos e ouvir como ela enxerga a parceria daqui para frente.',d:60,
+   m:'{nome}, já faz um tempo que caminhamos juntos e queríamos celebrar. Obrigado por cada oração, mensagem e contribuição. Como você enxerga a sua parceria daqui para frente? Tem algo que possamos fazer melhor? Queremos seguir juntos até o campo.',
+   r:'{nome}, voltando à minha mensagem: só queria agradecer de novo por tudo, e ouvir você quando puder.',
+   a:'Sem problema, {nome}. Obrigado de coração. Seguimos juntos, no ritmo de cada um.'}
+ ]},
+ B:{nome:'Quem acompanha e ainda não contribui',passos:[
+  {t:'Acolher e agradecer por acompanhar',s:'Agradecer por acompanhar a família, sem pedir nada.',d:2,
+   m:'Oi, {nome}! Aqui é {eu}, do Projeto Grão. Vi que você tem acompanhado a nossa caminhada e queria te agradecer. É uma alegria ter você por perto. Como você conheceu o nosso trabalho?',
+   r:'Oi, {nome}, tudo bem? Só passando para dar um oi e saber se a minha mensagem chegou. Sem pressa!',
+   a:'Sem problema, {nome}! Fico feliz de você estar por aqui. Qualquer coisa, estou à disposição.'},
+  {t:'Descobrir o vínculo',s:'Entender como a pessoa chegou e o que mais gosta de acompanhar.',d:7,
+   m:'{nome}, queria saber o que mais te chama a atenção no que a gente compartilha: a família, a igreja, as missões? Assim consigo te mandar o que for mais útil para você.',
+   r:'{nome}, passando de novo com carinho. Se quiser responder em uma frase, já me ajuda muito.',
+   a:'Tudo bem, {nome}. Quando quiser conversar, me chama. Seguimos por aqui.'},
+  {t:'Perguntar o pedido de oração dela',s:'Cuidar antes de pedir: perguntar como orar pela pessoa.',d:10,
+   m:'{nome}, como posso orar por você e pela sua família nesta semana? Me conta um pedido que eu levo ao Senhor.',
+   r:'{nome}, ontem lembrei de você. Se tiver algum pedido, é só mandar por aqui.',
+   a:'Sem problema, {nome}. Já estou orando por você, mesmo sem pedido. Fica à vontade para me chamar.'},
+  {t:'Enviar o informativo e ouvir',s:'Mandar o informativo novo e perguntar o que achou.',d:21,
+   m:'{nome}, saiu o informativo novo: {link}. Dá uma olhada quando puder e me conta o que mais chamou a sua atenção.',
+   r:'{nome}, caso tenha se perdido, o informativo está aqui: {link}. É rapidinho de ler.',
+   a:'Sem pressa, {nome}! Ele fica sempre no app para quando você tiver um tempinho: {link}.'},
+  {t:'Convidar a orar com a gente',s:'Convidar para o grupo de oração ou para orar em um horário combinado.',d:21,
+   m:'{nome}, que tal orar com a gente? Temos um grupo no WhatsApp com os motivos de oração e quem quiser entra e ora no seu tempo. Posso te adicionar?',
+   r:'{nome}, o convite do grupo de oração continua de pé. Se quiser entrar, é só dizer "pode adicionar".',
+   a:'Tudo bem, {nome}. Se preferir, ore pelos motivos que estão no app, quando puder. Já ajuda muito.'},
+  {t:'Mostrar uma necessidade do campo',s:'Contar uma história do campo missionário, sem pedir nada.',d:30,
+   m:'{nome}, queria te contar uma coisa que mexe com a gente: ainda existem povos que nunca ouviram o evangelho em sua língua. É por eles que estamos nesse caminho. Posso te mandar uma história curta sobre isso?',
+   r:'{nome}, caso queira, mando a história por texto ou áudio, do jeito que for melhor para você.',
+   a:'Sem problema, {nome}. Fica à disposição quando você quiser conhecer mais.'},
+  {t:'Convidar a divulgar',s:'Convidar a compartilhar o app ou o informativo com uma pessoa.',d:30,
+   m:'{nome}, você conhece alguém que gostaria de acompanhar a nossa caminhada? Se quiser, te mando uma mensagem pronta com o link do app para repassar. Sem compromisso.',
+   r:'{nome}, caso se lembre de alguém, me avisa que mando a mensagem pronta com o link.',
+   a:'Tudo bem, {nome}. A sua oração e a sua presença já são um grande presente para nós.'},
+  {t:'Convidar para um encontro',s:'Café, visita ou chamada de vídeo com a família.',d:30,
+   m:'{nome}, que tal nos encontrarmos? Pode ser um café, uma visita ou uma chamada de vídeo, do jeito que for melhor para vocês. Podemos combinar?',
+   r:'{nome}, voltando ao convite do encontro. Uma chamada de vídeo de 20 minutos já seria uma alegria.',
+   a:'Tudo bem, {nome}. Fica combinado para quando for possível.'},
+  {t:'Convidar para ser parceiro de oração',s:'Convidar a orar com constância, como parte da equipe de parceiros.',d:30,
+   m:'{nome}, você tem caminhado com a gente e isso significa muito. Gostaríamos de te convidar para ser parceiro de oração: alguém que ora conosco e pelos povos com constância. Esse é o maior apoio que existe. O que você acha?',
+   r:'{nome}, o convite para ser parceiro de oração segue aberto. Sem pressa para responder.',
+   a:'Tudo bem, {nome}. Você continua sendo muito bem-vindo para acompanhar do jeito que puder.'},
+  {t:'Convidar com leveza para contribuir',s:'Apresentar a parceria financeira como convite, sem pressão e com opções.',d:60,
+   m:'{nome}, queria te fazer um convite sem nenhuma pressão. Se o Senhor colocar no seu coração, você pode caminhar com a gente também financeiramente, com um valor mensal ou uma oferta pontual. E, se agora não for possível, a sua oração já é uma contribuição enorme. Posso te explicar como funciona?',
+   r:'{nome}, voltando ao que conversamos: o convite fica aberto e sem prazo. Qualquer dúvida, estou por aqui.',
+   a:'Sem problema nenhum, {nome}. A sua oração e a sua companhia já sustentam a gente. Se um dia fizer sentido, a porta está aberta.'}
+ ]}
+};
+function crmTrilhaId(d){ return d.categoria==='inscrito' ? 'B' : 'A'; }
+function crmTrilha(d){ return CRM_TRILHAS[crmTrilhaId(d)]; }
+const CRM_PAUSA_DIAS=90, CRM_RETOMADA_DIAS=4;
+function crmLinkInformativo(){ const n=(D.news||[])[0]; return 'https://projetograo.github.io/grao/'+(n?'#informativo/'+n.id:''); }
+function crmStep(k,d){ const P=crmTrilha(d).passos; return k<=P.length ? {n:k,...P[k-1]} : {n:k,t:'Cuidado contínuo · volta '+(k-P.length),s:'Um contato de carinho: perguntar como estão, orar por eles e contar uma novidade.',d:crmFreq(d),
+  m:'Oi, {nome}! Aqui é {eu}. Estava pensando em você e quis saber como vocês estão. Tem algo pelo que eu possa orar?',r:'{nome}, passando para dar um oi. Sem pressa em responder.',a:'Tudo bem, {nome}. Seguimos juntos em oração.'}; }
 function crmPassos(d){ return d.passos||{}; }
 function crmAtual(d){ const p=crmPassos(d); let k=1; while(p[k]) k++; return k; }
 function crmJornadaHtml(id,d){
-  const p=crmPassos(d), atual=crmAtual(d), ate=Math.max(atual,CRM_STEPS.length);
+  const p=crmPassos(d), atual=crmAtual(d), NP=crmTrilha(d).passos.length, ate=Math.max(atual,NP);
   const fmt=iso=>new Date(iso).toLocaleDateString('pt-BR');
   let h='<div class="jn">';
   for(let k=1;k<=ate;k++){
@@ -2801,13 +2889,13 @@ function crmJornadaHtml(id,d){
     } else if(k===atual){
       const dias=crmDiasAte(crmProximo(d));
       const quando=dias===null?'':dias<0?'<b style="color:var(--red)">atrasada '+(-dias)+' dias</b>':dias===0?'<b style="color:var(--accent)">é hoje</b>':'prevista para daqui a '+dias+' dias';
-      h+=`<div class="jstep cur"><div class="jdot">${k}</div><div class="jbody"><div class="jtag">Etapa atual</div><div class="jt">${esc(st.t)}</div><div class="jm">${esc(st.s)}</div><div class="jm">${quando}</div><button class="adbtn" style="margin-top:10px" onclick='openContato(${JSON.stringify(id)})'>Marcar como feita</button></div></div>`;
+      h+=`<div class="jstep cur"><div class="jdot">${k}</div><div class="jbody"><div class="jtag">Etapa atual</div><div class="jt">${esc(st.t)}</div><div class="jm">${esc(st.s)}</div><div class="jm">${quando}</div>${crmTentativasHtml(d,k)}<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="adbtn" style="flex:1;min-width:140px;background:#25D366;color:#fff" onclick='openMsgPronta(${JSON.stringify(id)})'>Mensagem pronta</button><button class="adbtn" style="flex:1;min-width:140px" onclick='openContato(${JSON.stringify(id)})'>Marcar como feita</button></div></div></div>`;
     } else {
       h+=`<div class="jstep next"><div class="jdot">${k}</div><div class="jbody"><div class="jt">${esc(st.t)}</div><div class="jm">${esc(st.s)}</div><div class="jm">${st.d} dias depois da etapa anterior</div></div></div>`;
     }
   }
-  if(atual>CRM_STEPS.length) h+=`<div class="jm" style="margin-top:6px">Depois dela, o cuidado continua a cada ${crmFreq(d)} dias.</div>`;
-  else h+=`<div class="jm" style="margin-top:6px">Depois da etapa ${CRM_STEPS.length}, o cuidado continua a cada ${crmFreq(d)} dias, sem prazo para acabar.</div>`;
+  if(atual>NP) h+=`<div class="jm" style="margin-top:6px">Depois dela, o cuidado continua a cada ${crmFreq(d)} dias.</div>`;
+  else h+=`<div class="jm" style="margin-top:6px">Depois da etapa ${NP}, o cuidado continua a cada ${crmFreq(d)} dias, sem prazo para acabar.</div>`;
   return h+'</div>';
 }
 async function crmVoltar(id,k){
@@ -2843,6 +2931,7 @@ function renderCuidar(docs){
       <div class="adrt">${esc(d.nome||'—')}${d.destaque?' <span style="font-size:.7rem;background:rgba(232,168,112,.2);color:var(--accent);border-radius:50px;padding:2px 8px;margin-left:4px">atenção especial</span>':''}</div>
       <div class="adrm">${dias<0?'<b style="color:var(--red)">atrasado '+(-dias)+' dias</b>':dias===0?'<b style="color:var(--accent)">hoje</b>':'em '+dias+' dias'}· Etapa ${crmAtual(d)}: ${esc(crmStep(crmAtual(d),d).t)}</div></div>
       <div style="display:flex;gap:10px">${d.phone?`<a href="${waLink(d.phone)}" target="_blank" rel="noopener" style="flex:1;color:#25D366;border:1px solid #25D366;border-radius:var(--r-md);text-decoration:none;font-size:.82rem;font-weight:600;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="WhatsApp"><i class="wa-ic"></i>WhatsApp</a>`:''}
+      <button class="adbtn" style="flex:1;min-height:44px;padding:8px 12px;background:#25D366;color:#fff" onclick='openMsgPronta(${JSON.stringify(d.id)})'>Mensagem pronta</button>
       <button class="adbtn" style="flex:1;min-height:44px;padding:8px 12px" onclick='openContato(${JSON.stringify(d.id)})'>Fazer etapa ${crmAtual(d)}</button></div></div>`).join('')
     + (lista.length>12?`<p style="font-size:.74rem;color:var(--text3)">e mais ${lista.length-12}...</p>`:'');
 }
@@ -2864,7 +2953,7 @@ async function saveContato(){
   try{
     await getDb().collection('parceiros_mensais').doc(_ctId).update({
       ['passos.'+k]:{feitoEm:agora,canal,nota,por},
-      ultimoContato:agora, proximoContato:isoMaisDias(agora,prox.d),
+      ultimoContato:agora, proximoContato:isoMaisDias(agora,prox.d), pausadoAte:firebase.firestore.FieldValue.delete(),
       contatos:firebase.firestore.FieldValue.arrayUnion({data:agora,canal,nota,etapa:k,por}) });
     closeContato(); toast('Etapa '+k+' feita. Próxima: '+prox.t); loadMensais();
   }catch(e){ toast('Não foi possível salvar: '+e.message); }
@@ -3184,6 +3273,20 @@ async function loadFunil(){
       const n=ps.filter(f).length, pct=Math.round(n/N*100), prev=ant?Math.round(n/ant*100):0; const r=`<div class="fbar"><div class="fh"><span>${t}</span><b>${n}</b></div><div class="ft"><div class="ff" style="width:${Math.max(n?3:0,pct)}%"></div></div><div class="fs">${pct}% de todos${i>0?' · '+prev+'% de quem chegou ao passo anterior':''}</div></div>`; ant=n; return r; }).join('');
     const sinal=ps.filter(p=>jEtapaAtual(p)>=3).sort((a,b)=>String((b.jornada||{}).ultimo||'').localeCompare(String((a.jornada||{}).ultimo||'')));
     sin.innerHTML=sinal.length?sinal.map(p=>jLinha(p,true)).join(''):'<p style="font-size:.82rem;color:var(--text3)">Ninguém tocou em contribuir ainda. Quando alguém tocar, aparece aqui com até onde chegou.</p>';
+    try{
+      const fs=await getDb().collection('parceiros_mensais').get(), fe={};
+      fs.docs.forEach(x=>{ const f=x.data(); if(f.email) fe[String(f.email).toLowerCase()]={id:x.id,...f}; });
+      const seg=ps.filter(p=>{ const f=fe[String(p.email||'').toLowerCase()]; return !(f&&(f.categoria==='financeiro'||f.categoria==='adotou')); });
+      const el=document.getElementById('funilSeguidores');
+      el.innerHTML=seg.length?seg.map(p=>{
+        const j=p.jornada||{}, lidos=(j.cont&&j.cont.abriu_informativo)||0, ab=p.acessos||0, f=fe[String(p.email||'').toLowerCase()];
+        const nivel=(lidos>=3||ab>=6)?'Engajado':(lidos>=1||ab>=2)?'Em aquecimento':'Frio';
+        const sug=f&&f.categoria!=='admin'?'Está na etapa '+crmAtual(f)+' da trilha: '+crmStep(crmAtual(f),f).t
+          : nivel==='Engajado'?'Já lê com constância: comece pela etapa 5 (convidar a orar com a gente)'
+          : nivel==='Em aquecimento'?'Comece pela etapa 1 (acolher) e a 4 (informativo)':'Retome com uma mensagem leve da etapa 1';
+        return `<div class="adrow" style="cursor:pointer" onclick='showJornada(${JSON.stringify(p.id)})'><div class="adri"><div class="adrt">${esc(p.nome||p.email)}<span class="jchip">${nivel}</span></div><div class="adrm">${lidos?lidos+' informativo(s) aberto(s) · ':''}${ab} acesso(s)<br>${sug}</div></div><span style="color:var(--text3);font-size:1.2rem">›</span></div>`; }).join('')
+        :'<p style="font-size:.82rem;color:var(--text3)">Todos os parceiros aprovados já contribuem.</p>';
+    }catch(e){}
     const todos=[...ps].sort((a,b)=>String((b.jornada||{}).ultimo||b.lastSeenAt||'').localeCompare(String((a.jornada||{}).ultimo||a.lastSeenAt||'')));
     pes.innerHTML=todos.map(p=>jLinha(p,false)).join('');
   }catch(e){ bars.innerHTML='<p style="font-size:.82rem;color:var(--red)">Não foi possível carregar: '+esc(e.message)+'</p>'; }
@@ -3214,3 +3317,52 @@ function showJornada(uid){
   const m=document.getElementById('jornadaModal'); document.body.appendChild(m); m.style.display='flex';
 }
 function closeJornada(){ document.getElementById('jornadaModal').style.display='none'; }
+
+
+// ══ Mensagem pronta por etapa, com alternativas quando não progride ══
+let _mpId=null, _mpTipo='m';
+function crmTentativas(d){ const k=crmAtual(d); return (d.tentativas||[]).filter(t=>t.etapa===k); }
+function crmTentativasHtml(d,k){
+  const n=crmTentativas(d).length, em=d.pausadoAte&&crmDiasAte(d.pausadoAte)>0;
+  let h='';
+  if(em) h+=`<div class="jm" style="color:var(--accent)">Em pausa até ${new Date(d.pausadoAte+'T00:00:00').toLocaleDateString('pt-BR')}</div>`;
+  else if(n) h+=`<div class="jm">${n} tentativa${n>1?'s':''} sem resposta nesta etapa${n>=3?'. Que tal dar um tempo?':''}</div>`;
+  return h;
+}
+function mpTexto(tipo,d){
+  const st=crmStep(crmAtual(d),d);
+  return waTxt(String(st[tipo]||st.m).split('{link}').join(crmLinkInformativo()),d);
+}
+function openMsgPronta(id){
+  _mpId=id; const d=_mensaisById[id]||{}; const k=crmAtual(d), st=crmStep(k,d);
+  const n=crmTentativas(d).length;
+  _mpTipo = n>=1 ? 'r' : 'm';
+  document.getElementById('mpTitle').textContent='Etapa '+k+': '+st.t;
+  document.getElementById('mpSub').textContent=(d.nome||'')+' · '+crmTrilha(d).nome;
+  mpTab(_mpTipo);
+  const w=document.getElementById('mpWa'); w.style.display=d.phone?'':'none';
+  const m=document.getElementById('msgProntaModal'); document.body.appendChild(m); m.style.display='flex';
+}
+function closeMsgPronta(){ document.getElementById('msgProntaModal').style.display='none'; }
+function mpTab(t){
+  _mpTipo=t; const d=_mensaisById[_mpId]||{};
+  document.getElementById('mpText').value=mpTexto(t,d);
+  document.querySelectorAll('#mpTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const dica={m:'Mensagem principal desta etapa. Edite do seu jeito antes de enviar.',r:'Para quando a pessoa não respondeu depois de alguns dias. Leve, sem cobrança.',a:'Para quando a pessoa diz que agora não dá. Acolha e deixe a porta aberta.'};
+  document.getElementById('mpDica').textContent=dica[t];
+  const acts=document.getElementById('mpActs'); const k=crmAtual(d);
+  acts.innerHTML = t==='r' ? `<button class="adbtn" style="background:transparent;border:1px solid var(--border-md);color:var(--text)" onclick="mpSemResposta()">Enviei e não respondeu (voltar em ${CRM_RETOMADA_DIAS} dias)</button>`
+    : t==='a' ? `<button class="adbtn" style="background:transparent;border:1px solid var(--border-md);color:var(--text)" onclick="mpPausar()">Dar um tempo (voltar em ${CRM_PAUSA_DIAS} dias)</button>` : '';
+}
+function mpCopiar(){ const t=document.getElementById('mpText'); t.select(); try{ navigator.clipboard.writeText(t.value); }catch(e){ document.execCommand('copy'); } toast('Mensagem copiada'); }
+function mpAbrirWa(){ const d=_mensaisById[_mpId]||{}; window.open(waLink(d.phone,document.getElementById('mpText').value),'_blank'); }
+async function mpSemResposta(){
+  const d=_mensaisById[_mpId]||{}, k=crmAtual(d), agora=new Date().toISOString();
+  try{ await getDb().collection('parceiros_mensais').doc(_mpId).update({ tentativas:firebase.firestore.FieldValue.arrayUnion({data:agora,etapa:k,tipo:'sem-resposta',por:meuNome()}), proximoContato:isoMaisDias(agora,CRM_RETOMADA_DIAS) });
+    toast('Anotado. Volto a lembrar em '+CRM_RETOMADA_DIAS+' dias.'); closeMsgPronta(); loadMensais(); }catch(e){ toast('Não foi possível salvar: '+e.message); }
+}
+async function mpPausar(){
+  const d=_mensaisById[_mpId]||{}, k=crmAtual(d), agora=new Date().toISOString(), ate=isoMaisDias(agora,CRM_PAUSA_DIAS);
+  try{ await getDb().collection('parceiros_mensais').doc(_mpId).update({ tentativas:firebase.firestore.FieldValue.arrayUnion({data:agora,etapa:k,tipo:'agora-nao',por:meuNome()}), pausadoAte:ate, proximoContato:ate });
+    toast('Pausa até '+new Date(ate+'T00:00:00').toLocaleDateString('pt-BR')); closeMsgPronta(); loadMensais(); }catch(e){ toast('Não foi possível salvar: '+e.message); }
+}
