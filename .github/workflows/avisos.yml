@@ -24,6 +24,7 @@ on:
           - inspecionar
           - publicar-informativo
           - organizar-oracoes
+          - arquivar-admins
 
 concurrency:
   group: grao-avisos
@@ -53,6 +54,7 @@ jobs:
             inspecionar) node run.js inspecionar ;;
             publicar-informativo) node run.js publicar-informativo ;;
             organizar-oracoes) node run.js organizar-oracoes ;;
+            arquivar-admins) node run.js arquivar-admins ;;
             teste-*) node run.js teste "${MODO#teste-}" ;;
             *) echo "modo inválido"; exit 1 ;;
           esac
