@@ -155,6 +155,12 @@
 </div>
 
 <!-- PERFIL DO PARCEIRO (admin) -->
+<div id="jornadaModal" style="display:none;position:fixed;inset:0;z-index:485;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeJornada()">
+  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;padding:24px 22px 40px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div id="jnNome" style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text)"></div><button class="hbtn" onclick="closeJornada()">Fechar</button></div>
+    <div id="jnBody"></div>
+  </div>
+</div>
 <div id="perfilModal" style="display:none;position:fixed;inset:0;z-index:480;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closePerfil()">
   <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
@@ -581,17 +587,13 @@
   <div class="adhdr"><div class="adtitle">Painel <em>Admin</em></div><button class="hbtn" id="adminBackBtn" onclick="adminBackClick()">← Voltar</button></div>
   <div class="adcont">
     <div class="qgrid" id="adminMenu" style="margin-bottom:10px">
-      <div class="qcard qa" id="menuPendCard" onclick="showAdminTab('pendentes')" style="grid-column:1/-1;position:relative"><div class="qico"><svg><use href="#icheck"/></svg></div><div class="qlbl">Inscrições e acessos <span id="menuPendN" style="display:none;background:#E8553C;color:#fff;border-radius:50px;padding:1px 9px;font-size:.78rem;margin-left:6px;vertical-align:middle"></span></div><div class="qsub">Aceitar, dar boas-vindas, remover</div></div>
+      <div class="qcard qa" id="menuPendCard" onclick="showAdminTab('pendentes')" style="grid-column:1/-1"><div class="qico"><svg><use href="#icheck"/></svg></div><div class="qlbl">Aguardando você <span id="menuPendN" style="display:none;background:#E8553C;color:#fff;border-radius:50px;padding:1px 9px;font-size:.78rem;margin-left:6px;vertical-align:middle"></span></div><div class="qsub" id="menuPendSub">Inscrições novas e boas-vindas</div></div>
+      <div class="qcard qg" onclick="showAdminGroup('pessoas')" style="grid-column:1/-1"><div class="qico"><svg><use href="#if"/></svg></div><div class="qlbl">Pessoas</div><div class="qsub">Acessos, parceiros, administradores e acompanhamento</div></div>
+      <div class="qcard qw" onclick="showAdminGroup('conteudo')" style="grid-column:1/-1"><div class="qico"><svg><use href="#in"/></svg></div><div class="qlbl">Conteúdo</div><div class="qsub">Informativos, oração, linha do tempo e tela de início</div></div>
+      <div class="qcard qp" onclick="showAdminGroup('dados')" style="grid-column:1/-1"><div class="qico"><svg><use href="#ichart"/></svg></div><div class="qlbl">Dados</div><div class="qsub">Métricas, funil de parceria e histórico</div></div>
       <div class="qcard" id="deviceCard" style="grid-column:1/-1;cursor:default"><div class="qlbl" style="margin-bottom:10px">Este aparelho</div><div id="deviceInfo"></div></div>
-      <div class="qcard qa" onclick="showAdminTab('parceiros')"><div class="qico"><svg><use href="#if"/></svg></div><div class="qlbl">Parceiros</div><div class="qsub">Pedidos, lista, contribuições</div></div>
-      <div class="qcard qg" onclick="showAdminTab('config')"><div class="qico"><svg><use href="#ih"/></svg></div><div class="qlbl">Tela de início</div><div class="qsub">Versículo, música, foto</div></div>
-      <div class="qcard qw" onclick="showAdminTab('novo')"><div class="qico"><svg><use href="#in"/></svg></div><div class="qlbl">Novo informativo</div><div class="qsub">Publicar</div></div>
-      <div class="qcard qp" onclick="showAdminTab('antigos')"><div class="qico"><svg><use href="#ibk"/></svg></div><div class="qlbl">Informativos antigos</div><div class="qsub">Editar, avisar parceiros</div></div>
-      <div class="qcard qa" onclick="showAdminTab('oracao')"><div class="qico"><svg><use href="#ihands"/></svg></div><div class="qlbl">Oração</div><div class="qsub">Motivos gerais</div></div>
-      <div class="qcard qg" onclick="showAdminTab('caminhada')"><div class="qico"><svg><use href="#im"/></svg></div><div class="qlbl">Linha do tempo</div><div class="qsub">Caminhada e marcos</div></div>
-      <div class="qcard qp" onclick="showAdminTab('historico')"><div class="qico"><svg><use href="#ibk"/></svg></div><div class="qlbl">Histórico</div><div class="qsub">Quem mudou o quê e quando</div></div>
-      <div class="qcard qw" onclick="showAdminTab('metricas')"><div class="qico"><svg><use href="#ichart"/></svg></div><div class="qlbl">Métricas</div><div class="qsub">Uso, compartilhamentos, GA</div></div>
     </div>
+    <div class="adsub" id="adSub" style="display:none"></div>
 
     <div class="adtabsec" data-tab="pendentes" style="display:none">
     <div class="adsl">Dar boas-vindas no WhatsApp</div>
@@ -603,7 +605,7 @@
       <div id="pendingList"><p style="font-size:0.82rem;color:var(--text3)">Carregando...</p></div>
     </div>
     <div class="adsl">Parceiros com acesso</div>
-    <div class="adcard"><div id="userList" style="margin-bottom:16px"></div>
+    <div class="adcard"><input type="search" class="adinp" id="userFilter" placeholder="Buscar por nome ou e-mail" oninput="filterUserList(this.value)" style="margin-bottom:12px"><div id="userList" style="margin-bottom:16px"></div>
       <div class="adform">
         <div><label class="adlbl">Nome (opcional, só pro e-mail)</label><input type="text" class="adinp" id="nUN" placeholder="Ex: João Silva"></div>
         <div><label class="adlbl">E-mail</label><input type="email" class="adinp" id="nUE" placeholder="parceiro@email.com"></div>
@@ -817,10 +819,10 @@
     <div class="adsl">Métricas</div>
     <div class="adcard"><div class="mgrid" id="metricsGrid"></div><button class="adbtn" style="margin-top:14px;background:rgba(255,255,255,0.08);color:var(--text2);font-weight:400" onclick="clearMetrics()">Zerar métricas</button></div>
 
-    <div class="adsl">Cliques por aba</div>
     <div class="adsl">Instalação e notificações</div>
     <div class="adcard"><div id="metricsAdopt"><p style="font-size:.82rem;color:var(--text3)">Carregando...</p></div></div>
 
+    <div class="adsl">Cliques por aba</div>
     <div class="adcard"><div id="metricsTabs"><p style="font-size:.82rem;color:var(--text3)">Carregando...</p></div></div>
 
     <div class="adsl">De onde acessam</div>
@@ -856,6 +858,15 @@
       </div>
     </div>
     </div><!-- /tab metricas -->
+
+    <div class="adtabsec" data-tab="funil" style="display:none">
+    <div class="adsl">Caminho até ser parceiro</div>
+    <div class="adcard"><p style="font-size:.78rem;color:var(--text3);line-height:1.5;margin-bottom:12px">Quantos parceiros chegaram a cada passo. Administradores não entram na conta. Os números começam a contar a partir desta versão.</p><div id="funilBars"><p style="font-size:.82rem;color:var(--text3)">Carregando...</p></div></div>
+    <div class="adsl">Quem sinalizou que quer contribuir</div>
+    <div class="adcard"><div id="funilSinais"></div></div>
+    <div class="adsl">Jornada de cada pessoa</div>
+    <div class="adcard"><div id="funilPessoas"></div></div>
+    </div><!-- /tab funil -->
 
   </div>
 </div>
