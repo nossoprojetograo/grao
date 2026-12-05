@@ -1626,8 +1626,9 @@ function renderTimeline(){
   // Concluídos sempre agrupados no topo (mantendo a ordem em que foram arranjados),
   // os demais logo abaixo, também na ordem em que foram arranjados (por data prevista).
   const sorted=[...D.timeline].sort((x,y)=>(tlKey(x)-tlKey(y))||(Number(x.id)-Number(y.id)));
-  el.innerHTML=sorted.map(t=>`
-    <div class="tlitem"><div class="tldot ${dot[t.dot]||'dn'}"></div>
+  const firstNext=sorted.findIndex(t=>t.status!=='done');
+  el.innerHTML=sorted.map((t,i)=>`
+    <div class="tlitem${t.status==='done'?' tl-done':''}${i===firstNext?' tl-now':''}"><div class="tldot ${dot[t.dot]||'dn'}"></div>
       <div class="tlcard"><div class="tldate">${t.date}</div><div class="tltitle">${t.title}</div>
       <div class="tlbody">${t.body}</div><span class="tltag ${cls[t.status]}">${lbl[t.status]}</span></div>
     </div>`).join('');
@@ -1659,6 +1660,18 @@ function renderHomeLatest(){
   if(tagEl) tagEl.textContent='Novo · '+(n.date||'');
   if(titleEl) titleEl.textContent=n.name;
   if(descEl) descEl.textContent=n.summary;
+  const cv=capaOf(n);
+  if(cv){ card.classList.add('hascap'); card.style.setProperty('--cap','url("'+cv+'")'); } else { card.classList.remove('hascap'); }
+  renderHomeNext();
+}
+
+function renderHomeNext(){
+  const el=document.getElementById('homeNext'); if(!el) return;
+  const now=new Date(), hoje=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+  const nx=[...D.timeline].filter(t=>t.status!=='done'&&tlKey(t)>=hoje-100).sort((a,b)=>tlKey(a)-tlKey(b)).slice(0,3);
+  if(!nx.length){ el.style.display='none'; return; }
+  el.style.display='';
+  el.querySelector('.hnlist').innerHTML=nx.map(t=>`<div class="hnitem"><div class="hnd">${t.date}</div><div class="hnt">${t.title}</div></div>`).join('');
 }
 
 function openLatestFromHome(){
@@ -1666,7 +1679,7 @@ function openLatestFromHome(){
   if(!D.news.length){ navTo('news'); return; }
   const id=D.news[0].id;
   navTo('news');
-  setTimeout(()=>toggleNi(id),80);
+  setTimeout(()=>openReader(id),80);
 }
 
 function renderAll(){
