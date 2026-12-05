@@ -140,16 +140,16 @@
   <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
       <div><div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text)" id="ctTitle">Registrar contato</div>
-      <div style="font-size:.75rem;color:var(--text3);margin-top:2px">Anote em 10 segundos</div></div>
+      <div style="font-size:.78rem;color:var(--text2);margin-top:4px;line-height:1.45" id="ctSub">Anote em 10 segundos</div></div>
       <button onclick="closeContato()" style="background:none;border:none;color:var(--text3);font-size:1.5rem;cursor:pointer;line-height:1" aria-label="Fechar">×</button>
     </div>
     <div class="adform">
       <div><label class="adlbl">Como foi</label>
         <select class="adinp" id="ctCanal"><option>WhatsApp</option><option>Ligação</option><option>Visita</option><option>Presente / carta</option><option>E-mail</option><option>Pedido de oração</option></select></div>
       <div><label class="adlbl">O que conversaram (opcional)</label><textarea class="adta" id="ctNota" style="min-height:80px" placeholder="Como ele está, o que pediu para orar, ideia para o próximo contato..."></textarea></div>
-      <div><label class="adlbl">Falar de novo em</label>
+      <div style="display:none"><label class="adlbl">Falar de novo em</label>
         <select class="adinp" id="ctDias"><option value="15">15 dias</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></div>
-      <button class="adbtn" onclick="saveContato()">Salvar contato</button>
+      <button class="adbtn" onclick="saveContato()">Marcar etapa como feita</button>
     </div>
   </div>
 </div>
@@ -215,6 +215,42 @@
       <div><label class="adlbl">Observações</label><textarea class="adta" id="fhNotas" style="min-height:80px" placeholder="Como acompanhar, o que ele gosta, ideias de presente, pedidos de oração dele..."></textarea></div>
       <button class="adbtn" onclick="saveFicha()">Salvar ficha</button>
     </div>
+  </div>
+</div>
+
+
+<!-- DIVULGAR INFORMATIVO -->
+<div id="divModal" style="display:none;position:fixed;inset:0;z-index:480;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeDivulgar()">
+  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div><div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text)">Divulgar informativo</div>
+      <div style="font-size:.75rem;color:var(--text3);margin-top:2px">Mensagem pronta. Você pode editar antes de enviar.</div></div>
+      <button onclick="closeDivulgar()" style="background:none;border:none;color:var(--text3);font-size:1.5rem;cursor:pointer;line-height:1" aria-label="Fechar">×</button>
+    </div>
+    <div class="adform">
+      <textarea class="adta" id="divMsg" style="min-height:300px;line-height:1.55"></textarea>
+      <button class="adbtn" onclick="divCopiar()">Copiar mensagem</button>
+      <button class="adbtn" style="background:#25D366;color:#fff" onclick="divWhats()">Abrir no WhatsApp</button>
+      <button class="adbtn" style="background:rgba(255,255,255,.1);color:var(--text)" onclick="divCompartilhar()">Compartilhar...</button>
+    </div>
+  </div>
+</div>
+<!-- BOAS-VINDAS: instalar e notificações -->
+<div id="welcomeModal" style="display:none;position:fixed;inset:0;z-index:465;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)">
+  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
+    <div style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text)">Bem-vindo ao <em style="color:var(--accent);font-style:italic">Grão</em></div>
+    <div style="font-size:.85rem;color:var(--text2);margin:4px 0 18px;line-height:1.5">Dois passos rápidos para você aproveitar melhor.</div>
+    <div id="wlInstall">
+      <div style="font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:10px">1. Coloque o Grão na tela inicial</div>
+      <div class="wltabs"><button id="wlTabIos" onclick="wlSteps('ios')">iPhone</button><button id="wlTabAnd" onclick="wlSteps('and')">Android</button></div>
+      <div id="wlSteps"></div>
+    </div>
+    <div id="wlPush" style="margin-top:18px">
+      <div style="font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:8px">2. Ative as notificações</div>
+      <button class="adbtn" id="wlPushBtn" onclick="wlAtivar()">Ativar notificações</button>
+      <p id="wlPushHint" style="font-size:.82rem;color:var(--text2);line-height:1.5;margin-top:8px"></p>
+    </div>
+    <button class="lbtn" style="width:100%;margin-top:18px" onclick="closeWelcome()">Entendi</button>
   </div>
 </div>
 

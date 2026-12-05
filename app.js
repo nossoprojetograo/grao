@@ -200,6 +200,7 @@ function successLogin(user){
   document.getElementById('loginScreen').classList.remove('active');
   document.getElementById('appScreen').classList.add('active');
   setTimeout(()=>{ try{ tryDeep(false); }catch(e){} },400);
+  setTimeout(()=>{ try{ if(!user.admin||true) maybeWelcome(); }catch(e){} },2200);
   const greetEl=document.querySelector('.hgreet');
   if(greetEl) greetEl.textContent = user.genero==='F' ? 'Bem-vinda, parceira' : (user.genero==='M' ? 'Bem-vindo, parceiro' : 'Que bom ter você aqui');
   if(user.admin){
@@ -846,10 +847,33 @@ function renderAdminNewsList(){
         <button onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary)})" title="Compartilhar" style="background:rgba(255,255,255,0.08);border:1px solid var(--border-md);border-radius:8px;width:32px;height:32px;color:var(--text2);cursor:pointer">↗</button>
         <button onclick="delNews(${n.id})" title="Remover" style="background:rgba(224,120,96,0.12);border:1px solid rgba(224,120,96,0.3);border-radius:8px;width:32px;height:32px;color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="14" height="14"><use href="#iclose"/></svg></button>
       </div>
+      <button onclick="openDivulgar(${n.id})" style="width:100%;margin-top:8px;background:rgba(255,255,255,0.08);color:var(--text);border:1px solid var(--border-md);border-radius:8px;padding:9px;font-size:0.82rem;cursor:pointer">Mensagem pronta para divulgar</button>
       <button onclick="sendNewsEmail(${n.id})" style="width:100%;margin-top:8px;background:${n.emailSent?'rgba(255,255,255,0.08)':'var(--green)'};color:${n.emailSent?'var(--text2)':'#fff'};border:none;border-radius:8px;padding:9px;font-size:0.82rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="13" height="13"><use href="#imail"/></svg>${n.emailSent?'Avisar parceiros de novo':'Avisar parceiros (e-mail + notificação)'}</button>
     </div>`).join('');
 }
 
+// Notificação só sai quando o admin confirma
+function askPush(col,id,titulo){
+  setTimeout(()=>{ try{
+    if(confirm('Avisar os parceiros por notificação sobre "'+titulo+'"?\n\nOK = avisar agora. Cancelar = só publicar, sem avisar.')){
+      getDb().collection(col).doc(String(id)).update({pushPending:true}).then(()=>toast('Aviso na fila. Sai quando você disparar os avisos.')).catch(()=>toast('Não foi possível avisar agora.'));
+    }
+  }catch(e){} },300);
+}
+function divMsgTexto(n){
+  const link='https://projetograo.github.io/grao/#informativo/'+n.id;
+  const resumo=String(n.summary||'').trim().replace(/[.!\s]+$/,'');
+  return `Oi! Saiu o ${n.name} do Projeto Grão${resumo?': '+resumo:''}.\n\nRenovamos o app e, por isso, todo mundo precisa entrar de novo e se cadastrar (leva só 1 minuto). Depois que a gente liberar o seu acesso, é só abrir este mesmo link e ler o informativo:\n${link}\n\nDica: para ficar melhor, adicione o Grão à tela inicial do celular e ative as notificações. O app mostra o passo a passo na primeira entrada.\n\nCom carinho, Bruno, Malu, Tom e Cauê`;
+}
+function openDivulgar(id){
+  const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return;
+  document.getElementById('divMsg').value=divMsgTexto(n);
+  const m=document.getElementById('divModal'); document.body.appendChild(m); m.style.display='flex';
+}
+function closeDivulgar(){ document.getElementById('divModal').style.display='none'; }
+function divCopiar(){ const t=document.getElementById('divMsg').value; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>{ const x=document.getElementById('divMsg'); x.select(); try{document.execCommand('copy');toast('Mensagem copiada');}catch(e){} }); }
+function divWhats(){ window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('divMsg').value),'_blank','noopener'); }
+function divCompartilhar(){ const t=document.getElementById('divMsg').value; if(navigator.share) navigator.share({text:t}).catch(()=>{}); else divCopiar(); }
 function addPrayer(){
   const title=g('nPT'), body=g('nPB');
   const icon=(document.getElementById('nPI')||{}).value||'ihrt';
@@ -857,7 +881,8 @@ function addPrayer(){
   const id=Date.now();
   D.prayers.push({id,title,body,icon});
   savePrayers();
-  try{ getDb().collection('prayers').doc(String(id)).set({title,body,icon,createdAt:new Date().toISOString(),pushPending:true}).catch(()=>{}); }catch(e){}
+  try{ getDb().collection('prayers').doc(String(id)).set({title,body,icon,createdAt:new Date().toISOString()}).catch(()=>{}); }catch(e){}
+  askPush('prayers',id,title);
   ['nPT','nPB'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   const sel=document.getElementById('nPI'); if(sel) sel.value='ihrt';
   const prev=document.getElementById('nPIPreview'); if(prev) prev.setAttribute('href','#ihrt');
@@ -909,7 +934,8 @@ function addTimeline(){
   const item={id:Date.now(),date,title,body,status,dot:dotMap[status]||'dn'};
   D.timeline.push(item);
   saveTimeline();
-  try{ getDb().collection('timeline').doc(String(item.id)).set({...item,createdAt:new Date().toISOString(),pushPending:true}).catch(()=>{}); }catch(e){}
+  try{ getDb().collection('timeline').doc(String(item.id)).set({...item,createdAt:new Date().toISOString()}).catch(()=>{}); }catch(e){}
+  askPush('timeline',item.id,title);
   ['nTD','nTT','nTB'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   renderTimeline(); renderAdminTimeline(); toast('Adicionado!');
 }
@@ -2583,7 +2609,7 @@ function discardDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} cl
   const blk=document.getElementById('newsFormBlock'); if(!blk) return;
   let t; ['input','change'].forEach(ev=>blk.addEventListener(ev,()=>{ clearTimeout(t); t=setTimeout(saveDraft,600); }));
   restoreDraft();
-  const sg=document.getElementById('nISg'); if(sg && !sg.value){ try{ sg.value=localStorage.getItem('grao_last_sign')||'Com carinho, Malu Kassar '; }catch(e){} }
+  const sg=document.getElementById('nISg'); if(sg && !sg.value){ try{ sg.value=localStorage.getItem('grao_last_sign')||('Com carinho, '+meuNome()); }catch(e){} }
 })();
 // teclado e preenchimento certos em cada campo (menos toques)
 (function(){
@@ -2598,7 +2624,7 @@ function discardDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} cl
 })();
 // botão voltar do celular fecha o modal aberto em vez de sair do app
 (function(){
-  const MODS=['parceiroModal','fichaModal','privModal','installModal','contribuicaoModal','perfilModal','waModal','contatoModal'];
+  const MODS=['divModal','welcomeModal','parceiroModal','fichaModal','privModal','installModal','contribuicaoModal','perfilModal','waModal','contatoModal'];
   const aberto=()=>MODS.map(i=>document.getElementById(i)).find(m=>m&&m.style.display&&m.style.display!=='none');
   new MutationObserver(()=>{ if(aberto() && !history.state?.modal) history.pushState({modal:1},''); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
   window.addEventListener('popstate',()=>{ const m=aberto(); if(m) m.style.display='none'; });
@@ -2617,9 +2643,17 @@ const WA_GRUPO='https://chat.whatsapp.com/EHJuSnCBgpb2MCVPlXPWdp';
 const WA_MSG1='Oi, {nome}! Aqui é {eu}, do Projeto Grão.\n\nSua conta foi aprovada e estamos muito felizes por ter você caminhando junto com a gente! Cada passo desta jornada fica mais leve com parceiros como você.\n\nQualquer dúvida, é só me chamar por aqui. Um abraço da nossa família ';
 const WA_MSG2='{nome}, para acompanhar as novidades e os pedidos de oração, entre no nosso grupo do WhatsApp: '+WA_GRUPO;
 let _waDoc=null;
+// Nome de quem está usando o painel: vem do e-mail da conta (Bruno ou Malu), não de texto fixo
+function meuNome(){
+  const e=String((me&&me.email)||'').toLowerCase();
+  if(/^bruno/.test(e)) return 'Bruno';
+  if(/^(malu|maria\.?luiza)/.test(e)) return 'Malu';
+  return String((me&&me.nome)||'').trim().split(/\s+/)[0] || 'Bruno';
+}
+try{ if(!localStorage.getItem('grao_wa_v2')){ localStorage.removeItem('grao_wa1'); localStorage.removeItem('grao_wa2'); localStorage.removeItem('grao_last_sign'); localStorage.setItem('grao_wa_v2','1'); } }catch(e){}
 function waNumero(f){ let n=String(f||'').replace(/\D/g,''); if(n.length<=11) n='55'+n; return n; }
 function waTxt(t,d){
-  const eu=((me&&me.nome)||'Bruno').trim().split(/\s+/)[0], nome=String(d.nome||'').trim().split(/\s+/)[0]||'tudo bem';
+  const eu=meuNome(), nome=String(d.nome||'').trim().split(/\s+/)[0]||'tudo bem';
   return t.split('{nome}').join(nome).split('{eu}').join(eu);
 }
 function openWa(id,d){
@@ -2636,7 +2670,7 @@ function sendWa(n){
   const txt=document.getElementById('waMsg'+n).value;
   // guarda o modelo (com {nome}/{eu} de volta) para as próximas pessoas
   try{
-    const d=_waDoc.d, nome=String(d.nome||'').trim().split(/\s+/)[0], eu=((me&&me.nome)||'Bruno').trim().split(/\s+/)[0];
+    const d=_waDoc.d, nome=String(d.nome||'').trim().split(/\s+/)[0], eu=meuNome();
     let modelo=txt; if(nome) modelo=modelo.split(nome).join('{nome}'); if(eu) modelo=modelo.split(eu).join('{eu}');
     localStorage.setItem('grao_wa'+n, modelo);
   }catch(e){}
@@ -2659,7 +2693,7 @@ function loadWaPending(){
 function logAcao(acao){
   try{
     const u=getAuth().currentUser; if(!u||!me||!me.admin) return;
-    getDb().collection('auditoria').add({ uid:u.uid, quem:(me.nome||'').split(' ')[0]||me.email||'admin', email:me.email||u.email||'', acao:String(acao).slice(0,200), quando:new Date().toISOString() }).catch(()=>{});
+    getDb().collection('auditoria').add({ uid:u.uid, quem:meuNome()||me.email||'admin', email:me.email||u.email||'', acao:String(acao).slice(0,200), quando:new Date().toISOString() }).catch(()=>{});
   }catch(e){}
 }
 (function(){
@@ -2679,7 +2713,7 @@ function logAcao(acao){
     addAdmin:()=>'Deu acesso de admin a '+g('nAE'),
     delAdmin:(id,email)=>'Removeu o admin'+email,
     saveFicha:()=> (_fichaEditId?'Atualizou a ficha de ':'Cadastrou o parceiro ')+g('fhNome'),
-    saveContato:()=>'Registrou contato com '+((_mensaisById[_ctId]||{}).nome||'parceiro'),
+    saveContato:()=>'Marcou a etapa '+crmAtual(_mensaisById[_ctId]||{})+' com '+((_mensaisById[_ctId]||{}).nome||'parceiro'),
     deleteParceiro:(id,nome)=>'Removeu o parceiro '+nome,
     announceUpdate:()=>'Avisou todos sobre novidade do app: "'+g('annTitle')+'"',
     sendWa:n=>n===1&&_waDoc?'Mandou boas-vindas por WhatsApp a '+(_waDoc.d.nome||''):null
@@ -2707,6 +2741,44 @@ function loadAudit(){
 const CRM_FREQ={ financeiro:45, adotou:30, inscrito:90 };
 function crmFreq(d){ return d.destaque ? 21 : (CRM_FREQ[d.categoria]||45); }
 function isoMaisDias(base,dias){ const t=new Date(base); t.setDate(t.getDate()+dias); const p=n=>String(n).padStart(2,'0'); return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate()); }
+const CRM_STEPS=[
+  {t:'Dar as boas-vindas',s:'Mensagem pessoal agradecendo e dando boas-vindas ao Projeto Grão.',d:2},
+  {t:'Conhecer a pessoa e a família',s:'Ligação ou áudio: como estão, o que vivem e como podemos orar por eles.',d:7},
+  {t:'Compartilhar uma novidade',s:'Enviar o último informativo e perguntar o que achou.',d:21},
+  {t:'Convidar para um encontro',s:'Café, visita ou chamada de vvídeo com a família.'.replace('vvídeo','vídeo'),d:30}
+];
+function crmStep(k,d){ return k<=CRM_STEPS.length ? {n:k,...CRM_STEPS[k-1]} : {n:k,t:'Cuidado contínuo · volta '+(k-CRM_STEPS.length),s:'Um contato de carinho: perguntar como estão, orar por eles e contar uma novidade.',d:crmFreq(d)}; }
+function crmPassos(d){ return d.passos||{}; }
+function crmAtual(d){ const p=crmPassos(d); let k=1; while(p[k]) k++; return k; }
+function crmJornadaHtml(id,d){
+  const p=crmPassos(d), atual=crmAtual(d), ate=Math.max(atual,CRM_STEPS.length);
+  const fmt=iso=>new Date(iso).toLocaleDateString('pt-BR');
+  let h='<div class="jn">';
+  for(let k=1;k<=ate;k++){
+    const st=crmStep(k,d), f=p[k];
+    if(f){
+      h+=`<div class="jstep done"><div class="jdot">✓</div><div class="jbody"><div class="jt">${esc(st.t)}</div><div class="jm">Feito em ${fmt(f.feitoEm)}${f.canal?' · '+esc(f.canal):''}</div>${f.nota?`<div class="jn2">“${esc(f.nota)}”</div>`:''}<button class="jlink" onclick='crmVoltar(${JSON.stringify(id)},${k})'>Voltar para esta etapa</button></div></div>`;
+    } else if(k===atual){
+      const dias=crmDiasAte(crmProximo(d));
+      const quando=dias===null?'':dias<0?'<b style="color:var(--red)">atrasada '+(-dias)+' dias</b>':dias===0?'<b style="color:var(--accent)">é hoje</b>':'prevista para daqui a '+dias+' dias';
+      h+=`<div class="jstep cur"><div class="jdot">${k}</div><div class="jbody"><div class="jtag">Etapa atual</div><div class="jt">${esc(st.t)}</div><div class="jm">${esc(st.s)}</div><div class="jm">${quando}</div><button class="adbtn" style="margin-top:10px" onclick='openContato(${JSON.stringify(id)})'>Marcar como feita</button></div></div>`;
+    } else {
+      h+=`<div class="jstep next"><div class="jdot">${k}</div><div class="jbody"><div class="jt">${esc(st.t)}</div><div class="jm">${esc(st.s)}</div><div class="jm">${st.d} dias depois da etapa anterior</div></div></div>`;
+    }
+  }
+  if(atual>CRM_STEPS.length) h+=`<div class="jm" style="margin-top:6px">Depois dela, o cuidado continua a cada ${crmFreq(d)} dias.</div>`;
+  else h+=`<div class="jm" style="margin-top:6px">Depois da etapa ${CRM_STEPS.length}, o cuidado continua a cada ${crmFreq(d)} dias, sem prazo para acabar.</div>`;
+  return h+'</div>';
+}
+async function crmVoltar(id,k){
+  const d=_mensaisById[id]||{}; if(!confirm('Voltar para a etapa '+k+'? As etapas feitas depois dela voltam a ficar pendentes.')) return;
+  const p=crmPassos(d), upd={}; const FV=firebase.firestore.FieldValue;
+  Object.keys(p).forEach(j=>{ if(+j>=k) upd['passos.'+j]=FV.delete(); });
+  const prev=p[k-1];
+  upd.ultimoContato = prev?prev.feitoEm:FV.delete();
+  if(prev) upd.proximoContato=isoMaisDias(prev.feitoEm,crmStep(k,d).d); else upd.proximoContato=FV.delete();
+  try{ await getDb().collection('parceiros_mensais').doc(id).update(upd); toast('Voltou para a etapa '+k); loadMensais(); }catch(e){ toast('Não foi possível voltar: '+e.message); }
+}
 function crmProximo(d){
   if(d.proximoContato) return d.proximoContato;
   const t=d.timestamp||d.fichaAt; if(!t) return null;
@@ -2729,28 +2801,32 @@ function renderCuidar(docs){
   if(!lista.length){ el.innerHTML='<p style="font-size:.82rem;color:var(--text3)">Tudo em dia. Ninguém precisa de contato nos próximos 7 dias.</p>'; return; }
   el.innerHTML=lista.slice(0,12).map(({d,dias})=>`<div class="adrow" style="flex-direction:column;align-items:stretch;gap:12px"><div class="adri">
       <div class="adrt">${esc(d.nome||'—')}${d.destaque?' <span style="font-size:.7rem;background:rgba(232,168,112,.2);color:var(--accent);border-radius:50px;padding:2px 8px;margin-left:4px">atenção especial</span>':''}</div>
-      <div class="adrm">${dias<0?'<b style="color:var(--red)">atrasado '+(-dias)+' dias</b>':dias===0?'<b style="color:var(--accent)">hoje</b>':'em '+dias+' dias'}${d.ultimoContato?' · último '+new Date(d.ultimoContato).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):' · primeiro contato'}</div></div>
+      <div class="adrm">${dias<0?'<b style="color:var(--red)">atrasado '+(-dias)+' dias</b>':dias===0?'<b style="color:var(--accent)">hoje</b>':'em '+dias+' dias'}· Etapa ${crmAtual(d)}: ${esc(crmStep(crmAtual(d),d).t)}</div></div>
       <div style="display:flex;gap:10px">${d.phone?`<a href="${waLink(d.phone)}" target="_blank" rel="noopener" style="flex:1;color:#25D366;border:1px solid #25D366;border-radius:var(--r-md);text-decoration:none;font-size:.82rem;font-weight:600;min-height:44px;display:inline-flex;align-items:center;justify-content:center" aria-label="WhatsApp"><i class="wa-ic"></i>WhatsApp</a>`:''}
-      <button class="adbtn" style="flex:1;min-height:44px;padding:8px 12px" onclick='openContato(${JSON.stringify(d.id)})'>Registrei contato</button></div></div>`).join('')
+      <button class="adbtn" style="flex:1;min-height:44px;padding:8px 12px" onclick='openContato(${JSON.stringify(d.id)})'>Fazer etapa ${crmAtual(d)}</button></div></div>`).join('')
     + (lista.length>12?`<p style="font-size:.74rem;color:var(--text3)">e mais ${lista.length-12}...</p>`:'');
 }
 let _ctId=null;
 function openContato(id){
   _ctId=id; const d=_mensaisById[id]||{};
-  document.getElementById('ctTitle').textContent='Contato com '+(String(d.nome||'').split(' ')[0]||'parceiro');
-  document.getElementById('ctNota').value=''; document.getElementById('ctDias').value=String(crmFreq(d));
+  const k=crmAtual(d), st=crmStep(k,d);
+  document.getElementById('ctTitle').textContent='Etapa '+k+': '+st.t;
+  const sub=document.getElementById('ctSub'); if(sub) sub.textContent=(String(d.nome||'').split(' ')[0]||'Parceiro')+' · '+st.s;
+  document.getElementById('ctNota').value='';
   const m=document.getElementById('contatoModal'); document.body.appendChild(m); m.style.display='flex';
 }
 function closeContato(){ document.getElementById('contatoModal').style.display='none'; }
 async function saveContato(){
   if(!_ctId) return;
-  const canal=document.getElementById('ctCanal').value, nota=document.getElementById('ctNota').value.trim(), dias=+document.getElementById('ctDias').value||45;
-  const agora=new Date().toISOString();
+  const canal=document.getElementById('ctCanal').value, nota=document.getElementById('ctNota').value.trim();
+  const dd=_mensaisById[_ctId]||{}, k=crmAtual(dd), prox=crmStep(k+1,dd);
+  const agora=new Date().toISOString(), por=meuNome();
   try{
     await getDb().collection('parceiros_mensais').doc(_ctId).update({
-      ultimoContato:agora, proximoContato:isoMaisDias(agora,dias),
-      contatos:firebase.firestore.FieldValue.arrayUnion({data:agora,canal,nota,por:(me&&me.nome||'').split(' ')[0]||''}) });
-    closeContato(); toast('Contato registrado '); loadMensais();
+      ['passos.'+k]:{feitoEm:agora,canal,nota,por},
+      ultimoContato:agora, proximoContato:isoMaisDias(agora,prox.d),
+      contatos:firebase.firestore.FieldValue.arrayUnion({data:agora,canal,nota,etapa:k,por}) });
+    closeContato(); toast('Etapa '+k+' feita. Próxima: '+prox.t); loadMensais();
   }catch(e){ toast('Não foi possível salvar: '+e.message); }
 }
 
@@ -2890,8 +2966,8 @@ function openParceiro(id){
     perfilLinha('Contribuição',esc(d.valor||''))+
     perfilLinha('Cadastrado em',esc(d.data||''))+
     titulo('Acompanhamento')+
-    `<div style="font-size:.95rem;color:var(--text2);line-height:1.6;margin-bottom:10px">${crmLinha(d).replace(/\n/g,'<br>')}</div>`+hist+
-    `<button class="adbtn" style="margin-top:14px" onclick='openContato(${JSON.stringify(id)})'>Registrei contato</button>`+
+    crmJornadaHtml(id,d)+
+    (hist?`<div style="font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin:18px 0 4px">Últimos contatos</div>`+hist:'')+
     titulo('Ficha')+
     `<div style="line-height:1.6">${fichaResumoHtml(d,true)}</div>`+
     `<button class="adbtn" style="margin-top:14px;background:rgba(255,255,255,.1);color:var(--text)" onclick='openFicha(${JSON.stringify(id)})'>Editar ficha</button>`+
@@ -2943,3 +3019,29 @@ function renderTagPicker(sel){
 }
 function tagsFromPicker(){ return [...document.querySelectorAll('#nTags .ntg.on')].map(b=>b.dataset.tag); }
 document.addEventListener('DOMContentLoaded',()=>{ try{ renderTagPicker([]); }catch(e){} });
+
+
+// ══ Primeira entrada: instalar na tela inicial e ativar notificações ══
+function wlSteps(qual){
+  const ios=['Abra o Grão no <b>Safari</b>. Se o link abriu dentro do WhatsApp ou do Instagram, toque em <b>⋯ → Abrir no navegador</b>.','Toque em <b>Compartilhar</b> <span class="inst-share"></span> na barra do navegador.','Role e toque em <b>Adicionar à Tela de Início</b>.','Toque em <b>Adicionar</b>. Depois abra o Grão pelo ícone novo e ative as notificações.'];
+  const and=['Abra o Grão no <b>Chrome</b>. Se o link abriu dentro do WhatsApp ou do Instagram, toque em <b>⋮ → Abrir no Chrome</b>.','Toque no menu <b>⋮</b> no canto superior direito.','Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).','Confirme. O Grão aparece junto com seus aplicativos.'];
+  const steps=qual==='ios'?ios:and;
+  document.getElementById('wlSteps').innerHTML=steps.map((s,i)=>`<div class="inst-step"><div class="inst-n">${i+1}</div><p>${s}</p></div>`).join('');
+  document.getElementById('wlTabIos').classList.toggle('on',qual==='ios');
+  document.getElementById('wlTabAnd').classList.toggle('on',qual!=='ios');
+}
+function maybeWelcome(){
+  try{ if(localStorage.getItem('grao_welcomed')) return; }catch(e){}
+  const inst=!_isStandalone(), st=pushState();
+  if(!inst && st==='granted') return;
+  document.getElementById('wlInstall').style.display=inst?'block':'none';
+  const pb=document.getElementById('wlPushBtn'), hint=document.getElementById('wlPushHint');
+  if(st==='needs-install'||st==='unsupported'){ pb.style.display='none'; hint.textContent=_isIOSDevice()?'No iPhone, as notificações só funcionam depois de adicionar o Grão à tela inicial. Abra o app pelo ícone e ative no cartão que aparece no início.':'Este navegador não permite notificações. Abra o Grão no Chrome para ativar.'; }
+  else if(st==='denied'){ pb.style.display='none'; hint.textContent='As notificações estão bloqueadas. Libere nos ajustes do aparelho.'; }
+  else if(st==='granted'){ pb.style.display='none'; hint.textContent='Notificações já ativadas.'; }
+  else { pb.style.display='block'; hint.textContent='Mandamos aviso só quando há algo de verdade para contar, como um novo informativo.'; }
+  wlSteps(_isIOSDevice()?'ios':'and');
+  const m=document.getElementById('welcomeModal'); document.body.appendChild(m); m.style.display='flex';
+}
+async function wlAtivar(){ await enablePush(); const st=pushState(); if(st==='granted'){ document.getElementById('wlPushBtn').style.display='none'; document.getElementById('wlPushHint').textContent='Notificações ativadas.'; } }
+function closeWelcome(){ try{ localStorage.setItem('grao_welcomed','1'); }catch(e){} document.getElementById('welcomeModal').style.display='none'; }
