@@ -136,6 +136,17 @@
 </div>
 
 <!-- REGISTRAR CONTATO (CRM) -->
+<div id="msgProntaModal" style="display:none;position:fixed;inset:0;z-index:490;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeMsgPronta()">
+  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 22px 36px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px"><div id="mpTitle" style="font-family:'Playfair Display',serif;font-size:1.25rem;color:var(--text);line-height:1.2"></div><button class="hbtn" onclick="closeMsgPronta()">Fechar</button></div>
+    <div id="mpSub" style="font-size:.8rem;color:var(--text3);margin-bottom:14px"></div>
+    <div id="mpTabs" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button data-t="m" onclick="mpTab('m')">Mensagem</button><button data-t="r" onclick="mpTab('r')">Se não responder</button><button data-t="a" onclick="mpTab('a')">Agora não dá</button></div>
+    <div id="mpDica" style="font-size:.76rem;color:var(--text3);margin-bottom:8px;line-height:1.5"></div>
+    <textarea id="mpText" class="adinp" rows="8" style="width:100%;line-height:1.55;resize:vertical"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="adbtn" id="mpWa" style="flex:1;background:#25D366;color:#fff" onclick="mpAbrirWa()">Abrir no WhatsApp</button><button class="adbtn" style="flex:1;background:transparent;border:1px solid var(--border-md);color:var(--text)" onclick="mpCopiar()">Copiar</button></div>
+    <div id="mpActs" style="margin-top:12px"></div>
+  </div>
+</div>
 <div id="contatoModal" style="display:none;position:fixed;inset:0;z-index:470;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeContato()">
   <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
@@ -625,6 +636,13 @@
     </div>
 
     <div class="adtabsec" data-tab="parceiros" style="display:none">
+    <details class="adcard" style="margin-bottom:6px"><summary style="cursor:pointer;font-size:.92rem;color:var(--text);font-weight:600">Como funcionam as trilhas de acompanhamento</summary>
+      <div style="font-size:.82rem;color:var(--text2);line-height:1.65;margin-top:12px">
+        <p><b>Ideia:</b> cada pessoa percorre 10 etapas de discipulado, uma de cada vez: acolher, conhecer, orar, caminhar junto e só depois convidar. Cada etapa tem uma mensagem pronta, uma versão para quando a pessoa não responde e outra para quando ela diz que agora não dá.</p>
+        <p style="margin-top:8px"><b>Trilha dos parceiros:</b> para quem já contribui. Vai de agradecer até mostrar o fruto da parceria, convidar a multiplicar e renovar a caminhada.</p>
+        <p style="margin-top:8px"><b>Trilha de quem acompanha:</b> para quem lê os informativos e ora, mas ainda não contribui (categoria "inscrito"). Nenhum pedido financeiro aparece antes da etapa 10. Antes disso a pessoa é ouvida, convidada a orar, a divulgar e a ser parceira de oração.</p>
+        <p style="margin-top:8px"><b>Quando não avança:</b> se a pessoa não responde, use "Se não responder" e marque "Enviei e não respondeu": o app avisa de novo em 4 dias, na mesma etapa. Se disser que agora não dá, use "Agora não dá" e dê um tempo de 90 dias. Nada é cobrado nem perdido.</p>
+      </div></details>
     <div class="adsl">Cuidar desta semana</div>
     <div class="adcard"><div id="cuidarSemana"><p style="font-size:.82rem;color:var(--text3)">Carregando...</p></div></div>
 
@@ -864,6 +882,8 @@
     <div class="adcard"><p style="font-size:.78rem;color:var(--text3);line-height:1.5;margin-bottom:12px">Quantos parceiros chegaram a cada passo. Administradores não entram na conta. Os números começam a contar a partir desta versão.</p><div id="funilBars"><p style="font-size:.82rem;color:var(--text3)">Carregando...</p></div></div>
     <div class="adsl">Quem sinalizou que quer contribuir</div>
     <div class="adcard"><div id="funilSinais"></div></div>
+    <div class="adsl">Acompanham, mas ainda não contribuem</div>
+    <div class="adcard"><p style="font-size:.78rem;color:var(--text3);line-height:1.5;margin-bottom:12px">Pessoas que abrem o app e os informativos, mas não são parceiras financeiras. A sugestão segue a trilha de quem acompanha (10 etapas, com o convite financeiro só na última).</p><div id="funilSeguidores"></div></div>
     <div class="adsl">Jornada de cada pessoa</div>
     <div class="adcard"><div id="funilPessoas"></div></div>
     </div><!-- /tab funil -->
