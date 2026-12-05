@@ -443,6 +443,23 @@ async function inspecionar(ctx) {
   }
 }
 
+// Tira dos acompanhamentos quem é administrador (Bruno, Malu e quem mais for admin).
+async function arquivarAdmins(ctx) {
+  const adm = await ctx.db.collection('profiles').where('admin', '==', true).get();
+  const uids = new Set(adm.docs.map((d) => d.id));
+  const emails = new Set(adm.docs.map((d) => String(d.data().email || '').toLowerCase()).filter(Boolean));
+  const fichas = await ctx.db.collection('parceiros_mensais').get();
+  log(`fichas: ${fichas.size} · admins: ${[...emails].join(', ')}`);
+  let n = 0;
+  for (const d of fichas.docs) {
+    const f = d.data();
+    const ehAdmin = uids.has(f.profileUid) || emails.has(String(f.email || '').toLowerCase()) || /^bruno\b.*\b(baracho|ramires)\b/i.test(String(f.nome || '').trim());
+    log(`${ehAdmin ? 'ARQUIVA' : 'mantém '} ${d.id} · ${f.nome} · ${f.email || ''} · ${f.categoria || ''}${f.arquivado ? ' (já arquivada)' : ''}`);
+    if (ehAdmin && !f.arquivado) { await d.ref.update({ arquivado: true, categoria: 'admin' }); n++; }
+  }
+  log(`arquivadas agora: ${n}`);
+}
+
 // Atualiza o texto, as fotos e os pedidos de um informativo já publicado, sem mexer nos avisos.
 async function publicarInformativo(ctx) {
   const fs = require('fs'), path = require('path');
@@ -483,6 +500,7 @@ async function main() {
   else if (modo === 'inspecionar') await inspecionar(ctx);
   else if (modo === 'publicar-informativo') await publicarInformativo(ctx);
   else if (modo === 'organizar-oracoes') await organizarOracoes(ctx);
+  else if (modo === 'arquivar-admins') await arquivarAdmins(ctx);
   else throw new Error('Uso: node run.js poll | daily | teste <tipo>');
 }
 
