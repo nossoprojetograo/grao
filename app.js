@@ -1530,11 +1530,15 @@ function newsArt(n,tags){
 function newsBodyHtml(n,skipCover){
   const photos=(n.photos||[]).filter(Boolean);
   if(n.contentHtml) return skipCover?n.contentHtml.replace(/<img[^>]*>/i,''):n.contentHtml;
-  if(n.content&&n.content.includes('[FOTO:')){
-    const parts=n.content.split(/\[FOTO:(\d+)\]/g); let html='';
-    for(let i=0;i<parts.length;i++){
-      if(i%2===0){ if(parts[i].trim()) html+='<p>'+md(parts[i])+'</p>'; }
-      else if(photos[+parts[i]]&&!(skipCover&&+parts[i]===0)) html+=`<div class="niphoto"><img src="${photos[+parts[i]]}" loading="lazy" alt=""></div>`;
+  if(n.content&&/\[(FOTO|VIDEO|LINK):/.test(n.content)){
+    const parts=n.content.split(/\[(FOTO|VIDEO|LINK):([^\]]*)\]/g); let html='';
+    for(let i=0;i<parts.length;i+=3){
+      if(parts[i].trim()) html+='<p>'+md(parts[i])+'</p>';
+      const tp=parts[i+1], v=parts[i+2];
+      if(!tp) continue;
+      if(tp==='FOTO'){ if(photos[+v]&&!(skipCover&&+v===0)) html+=`<div class="niphoto"><img src="${photos[+v]}" loading="lazy" alt=""></div>`; }
+      else if(tp==='VIDEO'){ const p=v.split('|'); html+=`<div class="nivid"><video src="${esc(p[0])}" ${p[1]?'poster="'+esc(p[1])+'"':''} controls playsinline preload="metadata"></video></div>`; }
+      else if(tp==='LINK'){ const p=v.split('|'); html+=`<p><a class="nilink" href="${esc(p[1]||'')}" target="_blank" rel="noopener">${esc(p[0])}</a></p>`; }
     }
     return html;
   }
