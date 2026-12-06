@@ -887,9 +887,13 @@ function infResumo(n){
 // Mensagem única para divulgar: serve para o Bruno, a Malu e qualquer pessoa que compartilhe.
 function infMsgTexto(n,opt){
   opt=opt||{}; const link='https://projetograo.github.io/grao/#informativo/'+n.id, resumo=infResumo(n);
-  let t=`Oi! Quero te compartilhar o ${n.name} do Projeto Grão, de uma família que está se preparando para servir em missões.${resumo?' Neste informativo: '+resumo:''}\n\n`;
-  if(opt.link!==false) t+=`Para ler, é só tocar no link:\n${link}\n\nDepois me fala o que achou. `;
-  return t+(opt.link===false?'Que':'E que')+' Deus abençoe muito a sua vida e a sua casa!';
+  const adm=!!(me&&me.admin);
+  let t = adm
+    ? `Oi! Quero compartilhar com você o nosso ${n.name}. Aqui a gente mostra, sem pressa, como tem sido a nossa caminhada e o que Deus tem feito no nosso meio. Temos tido o privilégio de participar daquilo que Ele já está fazendo.\n\n`
+    : `Oi! Quero compartilhar com você o ${n.name} do Projeto Grão. Ele mostra, sem pressa, como tem sido a caminhada da família Baracho e o que Deus tem feito no meio deles.\n\n`;
+  if(resumo) t+=`Neste informativo: ${resumo}\n\n`;
+  t+=`Para ler, é só tocar no link:\n${link}\n\nDepois me conta o que achou. Que Deus continue te abençoando.`;
+  return t;
 }
 function addPrayer(){
   const title=g('nPT'), body=g('nPB');
@@ -2804,9 +2808,9 @@ const CRM_TRILHAS={
    r:'{nome}, sem pressa com a minha mensagem anterior. Quando puder, me diz se prefere áudio ou texto que eu te conto a nossa história.',
    a:'Combinado, {nome}. Se um dia você quiser ouvir a nossa história, é só me chamar.'},
   {t:'Compartilhar o informativo',s:'Enviar o último informativo e ouvir o que mais chamou a atenção.',d:21,
-   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. E que Deus abençoe muito a sua vida e a sua casa!',
-   r:'{nome}, caso a mensagem tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus abençoe a sua semana!',
-   a:'Sem pressa, {nome}! O informativo fica sempre disponível no app, quando você tiver um tempinho: {link}. Que Deus abençoe a sua vida e a sua casa!'},
+   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. Que Deus continue te abençoando.',
+   r:'{nome}, caso a mensagem tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus continue te abençoando.',
+   a:'Sem pressa, {nome}! O informativo fica sempre disponível no app, quando você tiver um tempinho: {link}. Que Deus continue te abençoando.'},
   {t:'Orar juntos',s:'Pedir um motivo de oração dela e orar por ligação ou áudio.',d:21,
    m:'{nome}, vamos orar juntos? Estamos pedindo pela nossa caminhada com a agência missionária e pela nossa igreja. Qual pedido seu posso levar ao Senhor? Se quiser, oramos por áudio ou por ligação, uns minutinhos.',
    r:'{nome}, ontem lembrei de você nas minhas orações. Se tiver algum pedido, me manda por aqui quando puder.',
@@ -2846,9 +2850,9 @@ const CRM_TRILHAS={
    r:'{nome}, ontem lembrei de você. Se tiver algum pedido, é só mandar por aqui.',
    a:'Sem problema, {nome}. Já estou orando por você, mesmo sem pedido. Fica à vontade para me chamar.'},
   {t:'Enviar o informativo e ouvir',s:'Mandar o informativo novo e perguntar o que achou.',d:21,
-   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. E que Deus abençoe muito a sua vida e a sua casa!',
-   r:'{nome}, caso tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus abençoe a sua semana!',
-   a:'Sem pressa, {nome}! Ele fica sempre no app para quando você tiver um tempinho: {link}. Que Deus abençoe a sua vida e a sua casa!'},
+   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. Que Deus continue te abençoando.',
+   r:'{nome}, caso tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus continue te abençoando.',
+   a:'Sem pressa, {nome}! Ele fica sempre no app para quando você tiver um tempinho: {link}. Que Deus continue te abençoando.'},
   {t:'Convidar a orar com a gente',s:'Convidar para o grupo de oração ou para orar em um horário combinado.',d:21,
    m:'{nome}, que tal orar com a gente? Temos um grupo no WhatsApp com os motivos de oração e quem quiser entra e ora no seu tempo. Posso te adicionar?',
    r:'{nome}, o convite do grupo de oração continua de pé. Se quiser entrar, é só dizer "pode adicionar".',
@@ -2865,14 +2869,10 @@ const CRM_TRILHAS={
    m:'{nome}, que tal nos encontrarmos? Pode ser um café, uma visita ou uma chamada de vídeo, do jeito que for melhor para vocês. Podemos combinar?',
    r:'{nome}, voltando ao convite do encontro. Uma chamada de vídeo de 20 minutos já seria uma alegria.',
    a:'Tudo bem, {nome}. Fica combinado para quando for possível.'},
-  {t:'Convidar para ser parceiro de oração',s:'Convidar a orar com constância, como parte da equipe de parceiros.',d:30,
-   m:'{nome}, você tem caminhado com a gente e isso significa muito. Gostaríamos de te convidar para ser parceiro de oração: alguém que ora conosco e pelos povos com constância. Esse é o maior apoio que existe. O que você acha?',
-   r:'{nome}, o convite para ser parceiro de oração segue aberto. Sem pressa para responder.',
-   a:'Tudo bem, {nome}. Você continua sendo muito bem-vindo para acompanhar do jeito que puder.'},
-  {t:'Convidar com leveza para contribuir',s:'Apresentar a parceria financeira como convite, sem pressão e com opções.',d:60,
-   m:'{nome}, queria te fazer um convite sem nenhuma pressão. Se o Senhor colocar no seu coração, você pode caminhar com a gente também financeiramente, com um valor mensal ou uma oferta pontual. E, se agora não for possível, a sua oração já é uma contribuição enorme. Posso te explicar como funciona?',
-   r:'{nome}, voltando ao que conversamos: o convite fica aberto e sem prazo. Qualquer dúvida, estou por aqui.',
-   a:'Sem problema nenhum, {nome}. A sua oração e a sua companhia já sustentam a gente. Se um dia fizer sentido, a porta está aberta.'}
+  {t:'Convidar para caminhar com a gente por inteiro',s:'Um único convite, só depois de um bom tempo de caminhada junto. Nunca como pedido urgente.',d:60,
+   m:'{nome}, tem sido uma alegria caminhar perto de você nesse tempo. Queria te fazer um convite, sem pressa e sem pressão: caminhar com a gente por inteiro, com a sua vida, as suas orações, a sua presença e, se Deus conduzir, também o seu sustento, como parte do que Ele já está fazendo. Não precisa responder agora. Se quiser, a gente conversa com calma sobre como isso pode ser para você. Que Deus continue te abençoando.',
+   r:'{nome}, voltando ao nosso convite com carinho. Sem prazo e sem pressa: quando fizer sentido para você, a gente conversa. Que Deus continue te abençoando.',
+   a:'Tudo bem, {nome}. O convite fica aberto, no tempo de Deus. Seguimos juntos, de perto, como sempre. Que Deus continue te abençoando.'}
  ]}
 };
 function crmTrilhaId(d){ return d.categoria==='inscrito' ? 'B' : 'A'; }
