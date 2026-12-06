@@ -880,13 +880,22 @@ function askPush(col,id,titulo){
     }
   }catch(e){} },300);
 }
-function divMsgTexto(n){
-  const link='https://projetograo.github.io/grao/#informativo/'+n.id;
-  const resumo=String(n.summary||'').trim().replace(/[.!\s]+$/,'');
-  return `Oi! Saiu o ${n.name} do Projeto Grão${resumo?': '+resumo:''}.\n\nRenovamos o app e, por isso, todo mundo precisa entrar de novo e se cadastrar (leva só 1 minuto). Depois que a gente liberar o seu acesso, é só abrir este mesmo link e ler o informativo:\n${link}\n\nDica: para ficar melhor, adicione o Grão à tela inicial do celular e ative as notificações. O app mostra o passo a passo na primeira entrada.\n\nCom carinho, Bruno, Malu, Tom e Cauê`;
+function infResumo(n){
+  let r=String(n.resumoCurto||'').trim();
+  if(!r){ r=String(n.summary||'').trim(); if(r) r=r.charAt(0).toLowerCase()+r.slice(1); }
+  return r.replace(/[.!\s]+$/,'')+(r?'.':'');
 }
+// Mensagem única para divulgar: serve para o Bruno, a Malu e qualquer pessoa que compartilhe.
+function infMsgTexto(n,opt){
+  opt=opt||{}; const link='https://projetograo.github.io/grao/#informativo/'+n.id, resumo=infResumo(n);
+  let t=`Oi! Quero te compartilhar o ${n.name} do Projeto Grão, de uma família que está se preparando para servir em missões.${resumo?' Neste informativo: '+resumo:''}\n\n`;
+  if(opt.cadastro) t+=`O app foi renovado, então é preciso entrar e se cadastrar de novo (leva 1 minuto). Depois que liberarmos o seu acesso, é só abrir o link. Dica: adicione o Grão à tela inicial do celular e ative as notificações.\n\n`;
+  if(opt.link!==false) t+=`Para ler, é só tocar no link:\n${link}\n\nDepois me fala o que achou. `;
+  return t+(opt.link===false?'Que':'E que')+' Deus abençoe muito a sua vida e a sua casa!';
+}
+function divMsgTexto(n){ return infMsgTexto(n,{cadastro:!!(document.getElementById('divCad')||{checked:true}).checked}); }
 function openDivulgar(id){
-  const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return;
+  const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return; window._divN=n;
   document.getElementById('divMsg').value=divMsgTexto(n);
   const m=document.getElementById('divModal'); document.body.appendChild(m); m.style.display='flex';
 }
@@ -1774,7 +1783,8 @@ function shareApp(title,text,kind,refId,hash){
 }
 
 function shareNews(id,title,summary){
-  shareApp('Projeto Grão — '+title, summary, 'news', id, '#informativo/'+id);
+  const n=D.news.find(x=>String(x.id)===String(id));
+  shareApp('Projeto Grão — '+title, n?infMsgTexto(n,{link:false}):summary, 'news', id, '#informativo/'+id);
 }
 
 function loadMensais(filter){
@@ -2799,9 +2809,9 @@ const CRM_TRILHAS={
    r:'{nome}, sem pressa com a minha mensagem anterior. Quando puder, me diz se prefere áudio ou texto que eu te conto a nossa história.',
    a:'Combinado, {nome}. Se um dia você quiser ouvir a nossa história, é só me chamar.'},
   {t:'Compartilhar o informativo',s:'Enviar o último informativo e ouvir o que mais chamou a atenção.',d:21,
-   m:'{nome}, saiu o informativo novo, com notícias da igreja, da família e da caminhada missionária: {link}. Dá uma olhada quando puder e me conta o que mais chamou a sua atenção.',
-   r:'{nome}, caso a mensagem tenha se perdido, o informativo está aqui: {link}. É rapidinho de ler.',
-   a:'Sem pressa, {nome}! O informativo fica sempre disponível no app, quando você tiver um tempinho: {link}.'},
+   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. E que Deus abençoe muito a sua vida e a sua casa!',
+   r:'{nome}, caso a mensagem tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus abençoe a sua semana!',
+   a:'Sem pressa, {nome}! O informativo fica sempre disponível no app, quando você tiver um tempinho: {link}. Que Deus abençoe a sua vida e a sua casa!'},
   {t:'Orar juntos',s:'Pedir um motivo de oração dela e orar por ligação ou áudio.',d:21,
    m:'{nome}, vamos orar juntos? Estamos pedindo pela nossa caminhada com a agência missionária e pela nossa igreja. Qual pedido seu posso levar ao Senhor? Se quiser, oramos por áudio ou por ligação, uns minutinhos.',
    r:'{nome}, ontem lembrei de você nas minhas orações. Se tiver algum pedido, me manda por aqui quando puder.',
@@ -2841,9 +2851,9 @@ const CRM_TRILHAS={
    r:'{nome}, ontem lembrei de você. Se tiver algum pedido, é só mandar por aqui.',
    a:'Sem problema, {nome}. Já estou orando por você, mesmo sem pedido. Fica à vontade para me chamar.'},
   {t:'Enviar o informativo e ouvir',s:'Mandar o informativo novo e perguntar o que achou.',d:21,
-   m:'{nome}, saiu o informativo novo: {link}. Dá uma olhada quando puder e me conta o que mais chamou a sua atenção.',
-   r:'{nome}, caso tenha se perdido, o informativo está aqui: {link}. É rapidinho de ler.',
-   a:'Sem pressa, {nome}! Ele fica sempre no app para quando você tiver um tempinho: {link}.'},
+   m:'{nome}, saiu o novo informativo do Projeto Grão. Neste informativo: {resumo}\n\nPara ler, é só tocar no link:\n{link}\n\nDepois me fala o que achou. E que Deus abençoe muito a sua vida e a sua casa!',
+   r:'{nome}, caso tenha se perdido, o informativo está aqui: {link}. É uma leitura rápida. Que Deus abençoe a sua semana!',
+   a:'Sem pressa, {nome}! Ele fica sempre no app para quando você tiver um tempinho: {link}. Que Deus abençoe a sua vida e a sua casa!'},
   {t:'Convidar a orar com a gente',s:'Convidar para o grupo de oração ou para orar em um horário combinado.',d:21,
    m:'{nome}, que tal orar com a gente? Temos um grupo no WhatsApp com os motivos de oração e quem quiser entra e ora no seu tempo. Posso te adicionar?',
    r:'{nome}, o convite do grupo de oração continua de pé. Se quiser entrar, é só dizer "pode adicionar".',
@@ -3331,7 +3341,8 @@ function crmTentativasHtml(d,k){
 }
 function mpTexto(tipo,d){
   const st=crmStep(crmAtual(d),d);
-  return waTxt(String(st[tipo]||st.m).split('{link}').join(crmLinkInformativo()),d);
+  const n=(D.news||[])[0];
+  return waTxt(String(st[tipo]||st.m).split('{link}').join(crmLinkInformativo()).split('{resumo}').join(n?infResumo(n):'notícias da igreja, da família e da caminhada missionária.'),d);
 }
 function openMsgPronta(id){
   _mpId=id; const d=_mensaisById[id]||{}; const k=crmAtual(d), st=crmStep(k,d);

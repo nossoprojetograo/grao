@@ -1,5 +1,5 @@
 // GRÃO — Service Worker v3
-const CACHE='grao-v34';
+const CACHE='grao-v35';
 const ASSETS = [
   '/grao/',
   '/grao/index.html',

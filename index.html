@@ -245,6 +245,7 @@
       <button onclick="closeDivulgar()" style="background:none;border:none;color:var(--text3);font-size:1.5rem;cursor:pointer;line-height:1" aria-label="Fechar">×</button>
     </div>
     <div class="adform">
+      <label style="display:flex;gap:10px;align-items:center;font-size:.82rem;color:var(--text2);margin-bottom:10px"><input type="checkbox" id="divCad" checked onchange="document.getElementById('divMsg').value=divMsgTexto(window._divN)"> Avisar que é preciso se cadastrar de novo</label>
       <textarea class="adta" id="divMsg" style="min-height:300px;line-height:1.55"></textarea>
       <button class="adbtn" onclick="divCopiar()">Copiar mensagem</button>
       <button class="adbtn" style="background:#25D366;color:#fff" onclick="divWhats()">Abrir no WhatsApp</button>
