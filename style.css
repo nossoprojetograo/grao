@@ -568,3 +568,7 @@ a.nilink{display:block;text-align:center;text-decoration:none;background:#42291F
 .lduv{text-align:center;margin-top:18px}
 .lduv-t{font-size:.76rem;color:var(--text3);margin-bottom:8px}
 .lduv-b{display:inline-block;border:1px solid var(--border);border-radius:var(--r-md);padding:11px 18px;font-size:.78rem;font-weight:500;color:var(--accent);text-decoration:none}
+
+/* Foto única deitada (montagens, colagens): largura total e proporção original */
+.rdgal.g1.wide{grid-template-columns:minmax(0,1fr)}
+.rdgal.g1.wide img{aspect-ratio:auto;height:auto;object-fit:contain}

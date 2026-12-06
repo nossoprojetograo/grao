@@ -1619,7 +1619,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('mess
 let rdFs=parseFloat(localStorage.getItem('grao_rdfs'))||1.1;
 function rdGallery(r){
   const body=r.querySelector('.rdbody'); if(!body) return;
-  let run=[]; const flush=()=>{ if(!run.length) return; const g=document.createElement('div'); g.className='rdgal g'+Math.min(run.length,3); run[0].before(g); run.forEach(e=>g.appendChild(e)); run=[]; };
+  let run=[]; const flush=()=>{ if(!run.length) return; const g=document.createElement('div'); g.className='rdgal g'+Math.min(run.length,3); run[0].before(g); run.forEach(e=>g.appendChild(e)); if(run.length===1){ const im=run[0].querySelector('img'); const w=()=>{ if(im&&im.naturalWidth&&im.naturalWidth/im.naturalHeight>1.15) g.classList.add('wide'); }; if(im){ if(im.complete) w(); else im.addEventListener('load',w); } } run=[]; };
   [...body.children].forEach(e=>{ if(e.classList&&e.classList.contains('niphoto')) run.push(e); else if(e.tagName==='BR'||(e.tagName==='P'&&!e.textContent.trim()&&!e.querySelector('img'))) {} else flush(); });
   flush();
 }
