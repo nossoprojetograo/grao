@@ -1,0 +1,28 @@
+name: Publicar avisos em tempo real (Firebase Functions)
+
+# Instala/atualiza a função que manda a notificação no celular na hora.
+# Actions → "Publicar avisos em tempo real" → Run workflow.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  funcoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependências
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Publicar função
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@13 deploy --only functions --project projeto-grao-c3b3d --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
