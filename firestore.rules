@@ -105,6 +105,13 @@ service cloud.firestore {
     // Aggregate usage counters — any signed-in partner increments them via
     // track(); only admins need to read them (shown in the admin panel).
     // Admin activity is filtered out client-side before it ever reaches here.
+    // Visitantes antes do cadastro: uma ficha anônima por aparelho (sem dados pessoais).
+    match /visitas/{vid} {
+      allow read, delete: if isAdmin();
+      allow create, update: if vid.size() >= 16 && vid.size() <= 40
+        && request.resource.data.keys().hasOnly(['primeiro','ultimo','entradas','cliquesCadastro','cadastrou','cadastrouEm']);
+    }
+
     match /metrics/{docId} {
       allow read: if isAdmin();
       allow write: if isSignedIn();

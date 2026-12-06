@@ -195,6 +195,7 @@ function loginErr(msg){
 
 function successLogin(user){
   me=user;
+  try{ localStorage.setItem('grao_membro','1'); }catch(e){}
   try{ renderPushCard(); }catch(e){}
   setTimeout(()=>{ try{ trackPerfil(); }catch(e){} },2500);
   document.getElementById('loginScreen').classList.remove('active');
@@ -1971,6 +1972,7 @@ function loadFontSize(){
 
 // ── SELF REGISTER ──
 function openRegister(){
+  vTrack('cliqueCadastro');
   const m = document.getElementById('registerModal');
   // Move to body root to escape position:fixed parent constraint
   document.body.appendChild(m);
@@ -2006,8 +2008,9 @@ async function submitRegister(){
     await getDb().collection('profiles').doc(uid).set({
       nome: name, email, genero, whatsapp: fone, cidade, nascimento: (document.getElementById('regNasc')||{}).value||'',
       admin:false, status:'pending', regPending:true,
-      requestedAt: new Date().toISOString()
+      requestedAt: new Date().toISOString(), antesCadastro: vAntes()
     });
+    vTrack('cadastrou');
     // Notifica a família por e-mail
     emailjs.send('service_grao','template_grao_1',{
       nome: `Nova solicitação: ${name}`,
@@ -3187,6 +3190,29 @@ async function wlAtivar(){ await enablePush(); const st=pushState(); if(st==='gr
 function closeWelcome(){ try{ localStorage.setItem('grao_welcomed','1'); }catch(e){} document.getElementById('welcomeModal').style.display='none'; }
 
 
+
+// ══ Visitantes (antes do cadastro): uma ficha por aparelho, contada uma única vez ══
+function vLocal(){ try{ return JSON.parse(localStorage.getItem('grao_vc')||'{}'); }catch(e){ return {}; } }
+function vTrack(ev){
+  try{
+    if(localStorage.getItem('grao_membro')) return;
+    let vid=localStorage.getItem('grao_vid');
+    if(!vid){ vid='v'+Date.now().toString(36)+Math.random().toString(36).slice(2,12); localStorage.setItem('grao_vid',vid); }
+    const L=vLocal(), now=new Date().toISOString(), inc=firebase.firestore.FieldValue.increment;
+    if(!L.p) L.p=now;
+    const upd={primeiro:L.p,ultimo:now};
+    if(ev==='entrada'){
+      if(sessionStorage.getItem('grao_vs')) return; sessionStorage.setItem('grao_vs','1');
+      L.e=(L.e||0)+1; upd.entradas=inc(1);
+    } else if(ev==='cliqueCadastro'){ L.c=(L.c||0)+1; upd.cliquesCadastro=inc(1); }
+    else if(ev==='cadastrou'){ upd.cadastrou=true; upd.cadastrouEm=now; }
+    localStorage.setItem('grao_vc',JSON.stringify(L));
+    getDb().collection('visitas').doc(vid).set(upd,{merge:true}).catch(()=>{});
+  }catch(e){}
+}
+function vAntes(){ const L=vLocal(); return {entradas:L.e||0,cliques:L.c||0,primeiro:L.p||''}; }
+setTimeout(()=>{ try{ if(typeof firebase!=='undefined'&&window.db) vTrack('entrada'); }catch(e){} },2000);
+
 // ══ Jornada de cada parceiro (guardada no próprio perfil; admin não conta) ══
 const J_LABEL={
   login:'Entrou no app', aba_home:'Abriu o Início', aba_about:'Abriu a Família', aba_news:'Abriu Notícias', aba_journey:'Abriu a Caminhada', aba_partner:'Abriu a Parceria',
@@ -3270,6 +3296,18 @@ const J_ATE=['Abriu o app','Viu a aba Parceria','Tocou em Cartão ou Pix','Escol
 function jEtapaAtual(p){ let n=0; J_ETAPAS.forEach((e,i)=>{ if(e[1](p)) n=i+1; }); return n; }
 function fmtSeg(s){ s=Math.round(s||0); if(s<60) return s+' s'; const m=Math.round(s/60); return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'; }
 function fmtQuando(iso){ if(!iso) return '—'; const d=new Date(iso); if(isNaN(d)) return '—'; const dias=Math.floor((Date.now()-d)/86400000); const hm=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); return (dias<=0?'hoje':dias===1?'ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}))+' às '+hm; }
+async function loadVisitas(){
+  const el=document.getElementById('funilVisitas'); if(!el) return;
+  try{
+    const s=await getDb().collection('visitas').get(), v=s.docs.map(d=>d.data());
+    const tot=v.length, cad=v.filter(x=>x.cadastrou), sem=tot-cad.length;
+    const med=cad.length?(cad.reduce((t,x)=>t+(x.entradas||1),0)/cad.length).toFixed(1).replace('.',','):'0';
+    const cli=v.reduce((t,x)=>t+(x.cliquesCadastro||0),0);
+    const row=(r,n)=>`<div class="fbar"><div class="fh"><span>${r}</span><b>${n}</b></div></div>`;
+    el.innerHTML=row('Pessoas que abriram a tela de login (1 por aparelho)',tot)+row('Saíram sem se cadastrar',sem)+row('Se cadastraram',cad.length)+row('Entradas até se cadastrar (média)',med)+row('Toques em "Quero fazer parte" (total)',cli)+
+      '<p style="font-size:.74rem;color:var(--text3);line-height:1.5;margin-top:8px">Cada aparelho conta uma vez, mesmo que volte. Conta só a partir desta versão; quem troca de aparelho ou limpa o navegador conta como outra pessoa.</p>';
+  }catch(e){ el.innerHTML='<p style="font-size:.8rem;color:var(--text3)">Sem dados ainda (as regras do Firebase precisam ser atualizadas).</p>'; }
+}
 async function loadFunil(){
   const bars=document.getElementById('funilBars'), sin=document.getElementById('funilSinais'), pes=document.getElementById('funilPessoas'); if(!bars) return;
   try{
@@ -3277,6 +3315,7 @@ async function loadFunil(){
     const ps=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>!p.admin);
     window._jPs={}; ps.forEach(p=>{ window._jPs[p.id]=p; });
     if(!ps.length){ bars.innerHTML='<p style="font-size:.82rem;color:var(--text3)">Ainda não há parceiros aprovados.</p>'; sin.innerHTML=pes.innerHTML=''; return; }
+    try{ loadVisitas(); }catch(e){}
     const N=ps.length; let ant=N;
     bars.innerHTML=`<div class="fbar"><div class="fh"><span>Parceiros aprovados</span><b>${N}</b></div><div class="ft"><div class="ff" style="width:100%"></div></div></div>`+J_ETAPAS.map(([t,f],i)=>{
       const n=ps.filter(f).length, pct=Math.round(n/N*100), prev=ant?Math.round(n/ant*100):0; const r=`<div class="fbar"><div class="fh"><span>${t}</span><b>${n}</b></div><div class="ft"><div class="ff" style="width:${Math.max(n?3:0,pct)}%"></div></div><div class="fs">${pct}% de todos${i>0?' · '+prev+'% de quem chegou ao passo anterior':''}</div></div>`; ant=n; return r; }).join('');
@@ -3315,6 +3354,7 @@ function showJornada(uid){
   const lin=(r,v)=>v?`<div style="padding:9px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px"><span style="font-size:.8rem;color:var(--text3)">${r}</span><span style="font-size:.9rem;color:var(--text);text-align:right">${v}</span></div>`:'';
   document.getElementById('jnBody').innerHTML=
     lin('Como chegou',esc([p.how,p.cidade].filter(Boolean).join(' · ')))+
+    lin('Antes de pedir acesso',p.antesCadastro?((p.antesCadastro.entradas||1)+' entrada(s), '+(p.antesCadastro.cliques||0)+' toque(s) em cadastrar'):'')+
     lin('Pediu acesso',p.requestedAt?fmtQuando(p.requestedAt):'')+lin('Aprovado',p.approvedAt?fmtQuando(p.approvedAt):'')+
     lin('Primeiro acesso',j.primeiro?fmtQuando(j.primeiro):'')+lin('Último acesso',fmtQuando(j.ultimo||p.lastSeenAt))+
     lin('Aberturas do app',j.sessoes||p.acessos||'')+lin('Tempo no app',j.seg?fmtSeg(j.seg):'')+
