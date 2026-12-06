@@ -237,22 +237,6 @@
 
 
 <!-- DIVULGAR INFORMATIVO -->
-<div id="divModal" style="display:none;position:fixed;inset:0;z-index:480;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeDivulgar()">
-  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
-      <div><div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text)">Divulgar informativo</div>
-      <div style="font-size:.75rem;color:var(--text3);margin-top:2px">Mensagem pronta. Você pode editar antes de enviar.</div></div>
-      <button onclick="closeDivulgar()" style="background:none;border:none;color:var(--text3);font-size:1.5rem;cursor:pointer;line-height:1" aria-label="Fechar">×</button>
-    </div>
-    <div class="adform">
-      <label style="display:flex;gap:10px;align-items:center;font-size:.82rem;color:var(--text2);margin-bottom:10px"><input type="checkbox" id="divCad" checked onchange="document.getElementById('divMsg').value=divMsgTexto(window._divN)"> Avisar que é preciso se cadastrar de novo</label>
-      <textarea class="adta" id="divMsg" style="min-height:300px;line-height:1.55"></textarea>
-      <button class="adbtn" onclick="divCopiar()">Copiar mensagem</button>
-      <button class="adbtn" style="background:#25D366;color:#fff" onclick="divWhats()">Abrir no WhatsApp</button>
-      <button class="adbtn" style="background:rgba(255,255,255,.1);color:var(--text)" onclick="divCompartilhar()">Compartilhar...</button>
-    </div>
-  </div>
-</div>
 <!-- BOAS-VINDAS: instalar e notificações -->
 <div id="welcomeModal" style="display:none;position:fixed;inset:0;z-index:465;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)">
   <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 24px 36px">

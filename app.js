@@ -867,7 +867,6 @@ function renderAdminNewsList(){
         <button onclick="shareNews(${n.id},${attrJson(n.name)},${attrJson(n.summary)})" title="Compartilhar" style="background:rgba(255,255,255,0.08);border:1px solid var(--border-md);border-radius:8px;width:32px;height:32px;color:var(--text2);cursor:pointer">↗</button>
         <button onclick="delNews(${n.id})" title="Remover" style="background:rgba(224,120,96,0.12);border:1px solid rgba(224,120,96,0.3);border-radius:8px;width:32px;height:32px;color:var(--red);cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="14" height="14"><use href="#iclose"/></svg></button>
       </div>
-      <button onclick="openDivulgar(${n.id})" style="width:100%;margin-top:8px;background:rgba(255,255,255,0.08);color:var(--text);border:1px solid var(--border-md);border-radius:8px;padding:9px;font-size:0.82rem;cursor:pointer">Mensagem pronta para divulgar</button>
       <button onclick="sendNewsEmail(${n.id})" style="width:100%;margin-top:8px;background:${n.emailSent?'rgba(255,255,255,0.08)':'var(--green)'};color:${n.emailSent?'var(--text2)':'#fff'};border:none;border-radius:8px;padding:9px;font-size:0.82rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="13" height="13"><use href="#imail"/></svg>${n.emailSent?'Avisar parceiros de novo':'Avisar parceiros (e-mail + notificação)'}</button>
     </div>`).join('');
 }
@@ -889,20 +888,9 @@ function infResumo(n){
 function infMsgTexto(n,opt){
   opt=opt||{}; const link='https://projetograo.github.io/grao/#informativo/'+n.id, resumo=infResumo(n);
   let t=`Oi! Quero te compartilhar o ${n.name} do Projeto Grão, de uma família que está se preparando para servir em missões.${resumo?' Neste informativo: '+resumo:''}\n\n`;
-  if(opt.cadastro) t+=`O app foi renovado, então é preciso entrar e se cadastrar de novo (leva 1 minuto). Depois que liberarmos o seu acesso, é só abrir o link. Dica: adicione o Grão à tela inicial do celular e ative as notificações.\n\n`;
   if(opt.link!==false) t+=`Para ler, é só tocar no link:\n${link}\n\nDepois me fala o que achou. `;
   return t+(opt.link===false?'Que':'E que')+' Deus abençoe muito a sua vida e a sua casa!';
 }
-function divMsgTexto(n){ return infMsgTexto(n,{cadastro:!!(document.getElementById('divCad')||{checked:true}).checked}); }
-function openDivulgar(id){
-  const n=D.news.find(x=>String(x.id)===String(id)); if(!n) return; window._divN=n;
-  document.getElementById('divMsg').value=divMsgTexto(n);
-  const m=document.getElementById('divModal'); document.body.appendChild(m); m.style.display='flex';
-}
-function closeDivulgar(){ document.getElementById('divModal').style.display='none'; }
-function divCopiar(){ const t=document.getElementById('divMsg').value; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>{ const x=document.getElementById('divMsg'); x.select(); try{document.execCommand('copy');toast('Mensagem copiada');}catch(e){} }); }
-function divWhats(){ window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('divMsg').value),'_blank','noopener'); }
-function divCompartilhar(){ const t=document.getElementById('divMsg').value; if(navigator.share) navigator.share({text:t}).catch(()=>{}); else divCopiar(); }
 function addPrayer(){
   const title=g('nPT'), body=g('nPB');
   const icon=(document.getElementById('nPI')||{}).value||'ihrt';
@@ -1784,7 +1772,14 @@ function shareApp(title,text,kind,refId,hash){
 
 function shareNews(id,title,summary){
   const n=D.news.find(x=>String(x.id)===String(id));
-  shareApp('Projeto Grão — '+title, n?infMsgTexto(n,{link:false}):summary, 'news', id, '#informativo/'+id);
+  const link='https://projetograo.github.io/grao/#informativo/'+id;
+  if(!n){ shareApp('Projeto Grão — '+title, summary, 'news', id, '#informativo/'+id); return; }
+  const texto=infMsgTexto(n);
+  if(navigator.share){
+    navigator.share({title:'Projeto Grão — '+title,text:texto}).then(()=>logShare('news',id,title)).catch(()=>{});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(texto).then(()=>{ toast('Mensagem copiada! Cole para compartilhar.'); logShare('news',id,title); }).catch(()=>toast(link));
+  } else toast(link);
 }
 
 function loadMensais(filter){
@@ -2673,7 +2668,7 @@ function discardDraft(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} cl
 })();
 // botão voltar do celular fecha o modal aberto em vez de sair do app
 (function(){
-  const MODS=['divModal','welcomeModal','parceiroModal','fichaModal','privModal','installModal','contribuicaoModal','perfilModal','waModal','contatoModal'];
+  const MODS=['welcomeModal','parceiroModal','fichaModal','privModal','installModal','contribuicaoModal','perfilModal','waModal','contatoModal'];
   const aberto=()=>MODS.map(i=>document.getElementById(i)).find(m=>m&&m.style.display&&m.style.display!=='none');
   new MutationObserver(()=>{ if(aberto() && !history.state?.modal) history.pushState({modal:1},''); }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['style']});
   window.addEventListener('popstate',()=>{ const m=aberto(); if(m) m.style.display='none'; });
