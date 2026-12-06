@@ -893,7 +893,7 @@ function infMsgTexto(n,opt){
     ? `Oi! Quero compartilhar com você o nosso ${n.name}. Aqui a gente mostra, sem pressa, como tem sido a nossa caminhada e o que Deus tem feito no nosso meio. Temos tido o privilégio de participar daquilo que Ele já está fazendo.\n\n`
     : `Oi! Quero compartilhar com você o ${n.name} do Projeto Grão. Ele mostra, sem pressa, como tem sido a caminhada da família Baracho e o que Deus tem feito no meio deles.\n\n`;
   if(resumo) t+=`Neste informativo: ${resumo}\n\n`;
-  t+=`Para ler, é só tocar no link:\n${link}\n\nDepois me conta o que achou. Que Deus continue te abençoando.`;
+  t+=`Para ler, basta clicar no link, fazer um rápido cadastro e ler:\n${link}\n\nDepois me conta o que achou. Que Deus continue te abençoando.`;
   return t;
 }
 function addPrayer(){
