@@ -99,6 +99,8 @@
       <div class="lnew-s">Um espaço para caminharmos juntos.</div>
     </div>
     <p class="lhint" style="margin-top:12px">Dúvidas? <a href="https://wa.me/5582996210019?text=Oi%2C%20Bruno!%20Estou%20no%20app%20do%20Projeto%20Gr%C3%A3o%20e%20fiquei%20com%20uma%20d%C3%BAvida.%20Pode%20me%20ajudar%3F" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;font-weight:500">Fale pelo WhatsApp</a></p>
+  </div>
+</div>
 
 <!-- PRIVACIDADE -->
 <div id="privModal" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closePrivacidade()">
@@ -166,6 +168,19 @@
 </div>
 
 <!-- PERFIL DO PARCEIRO (admin) -->
+<div id="tlEditModal" style="display:none;position:fixed;inset:0;z-index:486;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeTlEdit()">
+  <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:92vh;overflow-y:auto;padding:24px 22px 36px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text)">Editar item da Caminhada</div><button class="hbtn" onclick="closeTlEdit()">Fechar</button></div>
+    <div class="adform">
+      <div><label class="adlbl">Data</label><input class="adinp" id="eTD"></div>
+      <div><label class="adlbl">Título</label><input class="adinp" id="eTT"></div>
+      <div><label class="adlbl">Descrição</label><textarea class="adta" id="eTB" style="min-height:140px"></textarea></div>
+      <div><label class="adlbl">Status</label><select class="adsel adinp" id="eTS"><option value="done">Concluído</option><option value="active">Em andamento</option><option value="next">Próximo passo</option></select></div>
+      <button class="adbtn" onclick="saveTlEdit()">Salvar</button>
+      <button class="adbtn" style="background:rgba(255,90,90,0.15);color:#ff8080" onclick="delTlEdit()">Excluir este item</button>
+    </div>
+  </div>
+</div>
 <div id="jornadaModal" style="display:none;position:fixed;inset:0;z-index:485;background:rgba(0,0,0,0.75);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeJornada()">
   <div style="background:var(--bg-deep);border-top:2px solid var(--accent);border-radius:24px 24px 0 0;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;padding:24px 22px 40px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><div id="jnNome" style="font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text)"></div><button class="hbtn" onclick="closeJornada()">Fechar</button></div>
