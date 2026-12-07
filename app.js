@@ -991,6 +991,32 @@ function renderAdminTimeline(){
     </div>`).join('');
 }
 
+
+// ══ Editar item da Caminhada (só administradores: toque no cartão) ══
+let tlEditId=null;
+function openTlEdit(id){
+  if(!(me&&me.admin)) return;
+  const t=D.timeline.find(x=>x.id===id); if(!t) return;
+  tlEditId=id;
+  document.getElementById('eTD').value=t.date||''; document.getElementById('eTT').value=t.title||'';
+  document.getElementById('eTB').value=t.body||''; document.getElementById('eTS').value=t.status||'next';
+  document.getElementById('tlEditModal').style.display='flex';
+}
+function closeTlEdit(){ document.getElementById('tlEditModal').style.display='none'; tlEditId=null; }
+function saveTlEdit(){
+  const idx=D.timeline.findIndex(x=>x.id===tlEditId); if(idx===-1) return closeTlEdit();
+  const date=g('eTD'), title=g('eTT'), body=g('eTB'), status=document.getElementById('eTS').value;
+  if(!title) return toast('Preencha o título.');
+  Object.assign(D.timeline[idx],{date,title,body,status,dot:tlDotMap[status]||'dn'});
+  saveTimeline();
+  try{ getDb().collection('timeline').doc(String(tlEditId)).set({date,title,body,status,dot:tlDotMap[status]||'dn'},{merge:true}).catch(()=>{}); }catch(e){}
+  closeTlEdit(); renderTimeline(); renderAdminTimeline(); toast('Item atualizado.');
+}
+function delTlEdit(){
+  if(!confirm('Excluir este item da Caminhada?')) return;
+  const id=tlEditId; closeTlEdit(); delTimeline(id);
+}
+
 function updateTimelineStatus(id, status){
   const idx=D.timeline.findIndex(t=>t.id===id);
   if(idx===-1) return;
@@ -1656,7 +1682,7 @@ function renderTimeline(){
   const firstNext=sorted.findIndex(t=>t.status!=='done');
   el.innerHTML=sorted.map((t,i)=>`
     <div class="tlitem${t.status==='done'?' tl-done':''}${i===firstNext?' tl-now':''}"><div class="tldot ${dot[t.dot]||'dn'}"></div>
-      <div class="tlcard"><div class="tldate">${t.date}</div><div class="tltitle">${t.title}</div>
+      <div class="tlcard${me&&me.admin?' tl-edit':''}"${me&&me.admin?` onclick="openTlEdit(${t.id})"`:''}><div class="tldate">${t.date}</div><div class="tltitle">${t.title}</div>
       <div class="tlbody">${t.body}</div><span class="tltag ${cls[t.status]}">${lbl[t.status]}</span></div>
     </div>`).join('');
 }

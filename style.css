@@ -572,3 +572,6 @@ a.nilink{display:block;text-align:center;text-decoration:none;background:#42291F
 /* Foto única deitada (montagens, colagens): largura total e proporção original */
 .rdgal.g1.wide{grid-template-columns:minmax(0,1fr)}
 .rdgal.g1.wide img{aspect-ratio:auto;height:auto;object-fit:contain}
+
+.tlcard.tl-edit{cursor:pointer;position:relative}
+.tlcard.tl-edit::after{content:'Editar';position:absolute;top:10px;right:12px;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);opacity:.8}
