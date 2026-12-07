@@ -30,7 +30,7 @@ jobs:
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
           gcloud services enable eventarc.googleapis.com run.googleapis.com pubsub.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com cloudfunctions.googleapis.com --project=projeto-grao-c3b3d
-          gcloud functions deploy avisarAdmins \
+          gcloud beta functions deploy avisarAdmins \
             --gen2 --runtime=nodejs22 \
             --region=southamerica-east1 \
             --source=functions \
