@@ -23,21 +23,13 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node diag.js || true
-      - name: Publicar função (gcloud)
+      - name: Publicar função
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
-          gcloud services enable eventarc.googleapis.com run.googleapis.com pubsub.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com cloudfunctions.googleapis.com --project=projeto-grao-c3b3d
-          gcloud functions deploy avisarAdmins \
-            --gen2 --runtime=nodejs22 \
-            --region=southamerica-east1 \
-            --source=functions \
-            --entry-point=avisarAdmins \
-            --trigger-location=southamerica-east1 \
-            --trigger-event-filters="type=google.cloud.firestore.v1.document.written" \
-            --trigger-event-filters="database=(default)" \
-            --trigger-event-filters-path-pattern="document=profiles/{uid}" \
-            --project=projeto-grao-c3b3d --quiet
+          gcloud services enable eventarc.googleapis.com run.googleapis.com pubsub.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com cloudfunctions.googleapis.com firebaseextensions.googleapis.com --project=projeto-grao-c3b3d
+          npx --yes firebase-tools@13 deploy --only functions --project projeto-grao-c3b3d --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
