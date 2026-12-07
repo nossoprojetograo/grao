@@ -31,5 +31,5 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
           gcloud services enable eventarc.googleapis.com run.googleapis.com pubsub.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com cloudfunctions.googleapis.com firebaseextensions.googleapis.com --project=projeto-grao-c3b3d
-          npx --yes firebase-tools@latest deploy --only functions --project projeto-grao-c3b3d --non-interactive
+          npx --yes firebase-tools@latest deploy --only functions --force --project projeto-grao-c3b3d --non-interactive
           rm -f "$RUNNER_TEMP/sa.json"
