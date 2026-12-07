@@ -23,11 +23,20 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node diag.js || true
-      - name: Publicar função
+      - name: Publicar função (gcloud)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npx --yes firebase-tools@13 deploy --only functions --project projeto-grao-c3b3d --non-interactive
+          gcloud auth activate-service-account --key-file="$RUNNER_TEMP/sa.json" --quiet
+          gcloud functions deploy avisarAdmins \
+            --gen2 --runtime=nodejs22 \
+            --region=southamerica-east1 \
+            --source=functions \
+            --entry-point=avisarAdmins \
+            --trigger-location=southamerica-east1 \
+            --trigger-event-filters="type=google.cloud.firestore.v1.document.written" \
+            --trigger-event-filters="database=(default)" \
+            --trigger-event-filters-path-pattern="document=profiles/{uid}" \
+            --project=projeto-grao-c3b3d --quiet
           rm -f "$RUNNER_TEMP/sa.json"
