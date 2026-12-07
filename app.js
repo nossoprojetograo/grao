@@ -2038,11 +2038,7 @@ async function submitRegister(){
     });
     vTrack('cadastrou');
     // Notifica a família por e-mail
-    emailjs.send('service_grao','template_grao_1',{
-      nome: `Nova solicitação: ${name}`,
-      email_parceiro: 'nossoprojetograo@gmail.com',
-      senha: `E-mail: ${email} | WhatsApp: ${fone} | Cidade: ${cidade||'—'} | Aprovar no painel admin.`
-    }).catch(()=>{});
+    await avisoAdmins(`Nova solicitação: ${name}`, `E-mail: ${email} | WhatsApp: ${fone} | Cidade: ${cidade||'—'} | Aprovar no painel admin: https://projetograo.github.io/grao/?aprovar=1`);
     await getAuth().signOut(); // criar conta já loga automaticamente — precisamos deslogar até aprovar
     document.getElementById('regForm').style.display='none';
     document.getElementById('regSuccess').style.display='block';
@@ -2055,6 +2051,17 @@ async function submitRegister(){
   }finally{
     if(btn){ btn.disabled=false; btn.textContent='Quero ter acesso'; }
   }
+}
+
+// Avisa por e-mail TODOS os administradores (lista mantida em settings/avisosAdmins)
+async function avisoAdmins(assunto, texto){
+  let lista=[];
+  try{
+    const s=await getDb().collection('settings').doc('avisosAdmins').get();
+    if(s.exists) lista=(s.data().emails||[]);
+  }catch(e){}
+  if(!lista.includes('nossoprojetograo@gmail.com')) lista.push('nossoprojetograo@gmail.com');
+  return Promise.all(lista.map(em=>emailjs.send('service_grao','template_grao_1',{nome:assunto,email_parceiro:em,senha:texto}).catch(()=>{})));
 }
 
 // ── CONTRIBUIÇÃO ──
@@ -2134,10 +2141,7 @@ function contPay(){
     }).catch(()=>{});
   }catch(e){}
   emailjs.send('service_grao','template_parceiro_mensal',{nome:name,email_parceiro:email,valor:'R$ '+contValue,cidade:''}).catch(()=>{});
-  emailjs.send('service_grao','template_grao_1',{
-    nome:`Contribuição ${contType}: ${name}`,email_parceiro:'nossoprojetograo@gmail.com',
-    senha:`Valor: R$ ${contValue} | E-mail: ${email} | Tel: ${phone||'—'} | Via: ${contType}`
-  }).catch(()=>{});
+  avisoAdmins(`Contribuição ${contType}: ${name}`, `Valor: R$ ${contValue} | E-mail: ${email} | Tel: ${phone||'—'} | Via: ${contType}`);
   track('contribuicao-'+contType);
   try{ jtrack('enviou_dados',contType+' · R$ '+contValue); }catch(e){}
   if(contType==='cartao'){

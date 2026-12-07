@@ -219,7 +219,16 @@ async function pollSinais(ctx) {
   }
 }
 
+// Mantém em settings/avisosAdmins a lista de e-mails dos administradores (o app envia os avisos na hora)
+async function sincronizarAdmins(ctx) {
+  const snap = await ctx.db.collection('profiles').where('admin', '==', true).get();
+  const emails = [...new Set(snap.docs.map((d) => d.data()).filter((p) => p.status === 'approved' && p.email && p.email !== 'admin@grao.com').map((p) => p.email))];
+  await ctx.db.collection('settings').doc('avisosAdmins').set({ emails, atualizado: new Date().toISOString() });
+  log(`admins sincronizados: ${emails.length}`);
+}
+
 async function poll(ctx) {
+  await sincronizarAdmins(ctx);
   await pollRemocoes(ctx);
   await pollInscricoes(ctx);
   await pollSinais(ctx);
@@ -500,6 +509,7 @@ async function main() {
   else if (modo === 'inspecionar') await inspecionar(ctx);
   else if (modo === 'publicar-informativo') await publicarInformativo(ctx);
   else if (modo === 'organizar-oracoes') await organizarOracoes(ctx);
+  else if (modo === 'sincronizar-admins') await sincronizarAdmins(ctx);
   else if (modo === 'arquivar-admins') await arquivarAdmins(ctx);
   else throw new Error('Uso: node run.js poll | daily | teste <tipo>');
 }
