@@ -2,9 +2,10 @@
 // Dispara no mesmo instante em que o perfil de alguém muda:
 //  - novo cadastro (regPending) → "Nova inscrição no Grão"
 //  - parceiro tocou em contribuir (sinalPendente) → "Alguém quer contribuir"
+//  - curtida ou comentário num informativo (feitos por quem não é admin)
 // A rotina do GitHub (poll) continua existindo como reserva: ela só envia o que
 // ainda estiver marcado como pendente, então nada é enviado duas vezes.
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const admin = require('firebase-admin');
 admin.initializeApp();
 const db = admin.firestore();
@@ -67,4 +68,42 @@ exports.avisarAdmins = onDocumentWritten({ document: 'profiles/{uid}', region: R
       url: '/grao/?jornada=1',
     });
   }
+});
+
+// Curtidas e comentários nos informativos
+async function ehAdmin(uid) {
+  if (!uid) return false;
+  const p = await db.collection('profiles').doc(uid).get();
+  return p.exists && p.data().admin === true;
+}
+async function tituloInformativo(id) {
+  try {
+    const n = await db.collection('news').doc(id).get();
+    return (n.exists && (n.data().title || n.data().titulo)) || 'informativo';
+  } catch (e) { return 'informativo'; }
+}
+
+exports.avisarCurtida = onDocumentCreated({ document: 'news/{newsId}/likes/{uid}', region: REGION }, async (event) => {
+  const { newsId, uid } = event.params;
+  if (await ehAdmin(uid)) return;
+  const d = event.data ? event.data.data() : {};
+  const titulo = await tituloInformativo(newsId);
+  await pushAdmins({
+    title: 'Curtiram o informativo ',
+    body: `${d.nome || 'Alguém'} curtiu "${titulo}".`,
+    url: `/grao/#informativo/${newsId}`,
+  });
+});
+
+exports.avisarComentario = onDocumentCreated({ document: 'news/{newsId}/comments/{cid}', region: REGION }, async (event) => {
+  const { newsId } = event.params;
+  const d = event.data ? event.data.data() : {};
+  if (await ehAdmin(d.uid)) return;
+  const titulo = await tituloInformativo(newsId);
+  const texto = String(d.text || '').slice(0, 120);
+  await pushAdmins({
+    title: 'Novo comentário no informativo ',
+    body: `${d.nome || 'Alguém'} em "${titulo}": ${texto}`,
+    url: `/grao/#informativo/${newsId}`,
+  });
 });
