@@ -194,6 +194,7 @@ function loginErr(msg){
 }
 
 function successLogin(user){
+  if(me&&me.id===user.id) return;
   me=user;
   try{ localStorage.setItem('grao_membro','1'); }catch(e){}
   try{ renderPushCard(); }catch(e){}
@@ -2210,6 +2211,21 @@ window.storage = firebase.storage();
 window.auth = firebase.auth();
 emailjs.init("KntRzGvrjbRuUiVZn");
 console.log("Firebase + EmailJS prontos");
+
+// Mantém a pessoa logada: ao abrir o app, restaura a sessão do Firebase (só aprovados)
+let restaurando=false;
+firebase.auth().onAuthStateChanged(async u=>{
+  if(!u||restaurando||(typeof me!=='undefined'&&me)) return;
+  restaurando=true;
+  try{
+    const s=await getDb().collection('profiles').doc(u.uid).get();
+    if(s.exists&&s.data().status==='approved'&&!(typeof me!=='undefined'&&me)){
+      const p=s.data();
+      successLogin({email:p.email,nome:p.nome,genero:p.genero||'',nascimento:p.nascimento||'',admin:!!p.admin,id:u.uid});
+    }
+  }catch(e){}
+  restaurando=false;
+});
 function getStorage(){ return window.storage; }
 function getAuth(){ return window.auth; }
 
