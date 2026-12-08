@@ -216,7 +216,7 @@ function successLogin(user){
       }).catch(()=>{});
     }catch(e){}
   }
-  initMusic(); renderAll(); loadSavedSettings(); track('login');
+  initMusic(); renderAll(); loadSavedSettings(); track('login'); try{ startSino(); }catch(e){}
 }
 
 async function doLogin(){
@@ -270,7 +270,7 @@ function forgotPassword(){
     toast('Enviamos um e-mail de redefinição. Confira sua caixa de entrada (e o spam).');
   });
 }
-function doLogout(){try{getAuth().signOut();}catch(e){} me=null;pauseMusic();document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').classList.add('active');document.getElementById('lE').value='';document.getElementById('lP').value='';document.getElementById('adminBtn').style.display='none';}
+function doLogout(){try{getAuth().signOut();}catch(e){} me=null;clearInterval(sinoTimer);{const bb=document.getElementById('bellBtn'); if(bb) bb.style.display='none';}pauseMusic();document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').classList.add('active');document.getElementById('lE').value='';document.getElementById('lP').value='';document.getElementById('adminBtn').style.display='none';}
 
 
 function renderUserList(){
@@ -2389,22 +2389,91 @@ async function refreshNiSocial(id){
     if(lk){ lk.classList.toggle('on',liked); lk.querySelector('span').textContent=likes.size; }
     if(cm){ cm.querySelector('span').textContent=coms.size; }
     const draft = (box.querySelector('textarea')||{}).value || '';
-    const cHtml = coms.docs.map(d=>{
-      const c=d.data(), mine = me && c.uid===me.id, canDel = mine || (me && me.admin);
+    const cdocs = coms.docs.map(d=>({id:d.id,...d.data()}));
+    const clikes = await Promise.all(cdocs.map(c=>ref.collection('comments').doc(c.id).collection('likes').get().catch(()=>({size:0,docs:[]}))));
+    const cl = {}; cdocs.forEach((c,i)=>{ cl[c.id]={n:clikes[i].size, on:!!(me&&clikes[i].docs.some(x=>x.id===me.id))}; });
+    const one = (c,sub)=>{
+      const mine = me && c.uid===me.id, canDel = mine || (me && me.admin);
       const when = c.at ? new Date(c.at).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) : '';
-      return `<div class="soc-c"><div class="soc-ch"><span><b>${esc(c.nome||'Parceiro')}</b> · ${when}</span>${canDel?`<button class="soc-x" title="Apagar" onclick="deleteNiComment('${id}','${d.id}')">×</button>`:''}</div><div class="soc-ct">${esc(c.text)}</div></div>`;
-    }).join('');
+      const k=cl[c.id];
+      return `<div class="soc-c${sub?' soc-r':''}"><div class="soc-ch"><span><b>${esc(c.nome||'Parceiro')}</b> · ${when}</span>${canDel?`<button class="soc-x" title="Apagar" onclick="deleteNiComment('${id}','${c.id}')">×</button>`:''}</div><div class="soc-ct">${esc(c.text)}</div><div class="soc-act"><button class="soc-cl ${k.on?'on':''}" onclick="toggleCommentLike('${id}','${c.id}')"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>${k.n||''}</button><button class="soc-rp" onclick="replyToComment('${id}','${sub?c.parent:c.id}','${esc(c.nome||'Parceiro').replace(/'/g,'')}','${c.uid||''}')">Responder</button></div></div>`;
+    };
+    const tops = cdocs.filter(c=>!c.parent);
+    const cHtml = tops.map(c=>one(c,false)+cdocs.filter(r=>r.parent===c.id).map(r=>one(r,true)).join('')).join('')
+      + cdocs.filter(c=>c.parent && !tops.some(t=>t.id===c.parent)).map(r=>one(r,true)).join('');
+    const rp = niReply && niReply.id===String(id) ? `<div class="soc-rpbar">Respondendo a <b>${esc(niReply.nome)}</b> <button onclick="cancelReply('${id}')">×</button></div>` : '';
     box.innerHTML = `
       <div class="soc-bar">
         <button class="soc-like ${liked?'on':''}" onclick="toggleNiLike('${id}')"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>${likes.size}</span></button>
         <span class="soc-cnt">${coms.size} ${coms.size===1?'comentário':'comentários'}</span>
       </div>
       ${cHtml}
-      <div class="soc-form"><textarea id="soc-in-${id}" rows="1" maxlength="500" placeholder="Deixe um comentário ou uma palavra de ânimo...">${esc(draft)}</textarea><button class="soc-send" onclick="sendNiComment('${id}')">Enviar</button></div>`;
+      ${rp}
+      <div class="soc-form"><textarea id="soc-in-${id}" rows="1" maxlength="500" placeholder="${niReply&&niReply.id===String(id)?'Escreva sua resposta...':'Deixe um comentário ou uma palavra de ânimo...'}">${esc(draft)}</textarea><button class="soc-send" onclick="sendNiComment('${id}')">Enviar</button></div>`;
   }catch(e){
     box.innerHTML='<p style="font-size:.8rem;color:var(--text3)">Não foi possível carregar curtidas e comentários agora.</p>';
   }
 }
+let niReply=null;
+function replyToComment(id,cid,nome,uid){ niReply={id:String(id),cid,nome,uid}; refreshNiSocial(id).then(()=>{ const i=document.getElementById('soc-in-'+id); if(i) i.focus(); }); }
+function cancelReply(id){ niReply=null; refreshNiSocial(id); }
+async function toggleCommentLike(id,cid){
+  if(!me) return;
+  const ref=getDb().collection('news').doc(String(id)).collection('comments').doc(cid).collection('likes').doc(me.id);
+  try{
+    const s=await ref.get();
+    if(s.exists) await ref.delete(); else await ref.set({at:new Date().toISOString(), nome:niFirstName(me.nome||me.email)});
+  }catch(e){ toast('Não foi possível curtir agora.'); }
+  refreshNiSocial(id);
+}
+
+// ── SININHO: atividade recente (curtidas, comentários, respostas) ──
+let sinoItens=[], sinoTimer=null;
+const sinoKey=()=>'grao_sino_visto_'+(me&&me.id);
+function sinoTexto(i){
+  const n=esc(i.nome||'Alguém'), t=esc(i.titulo||'informativo');
+  if(i.tipo==='curtida') return `<b>${n}</b> curtiu o informativo <i>${t}</i>`;
+  if(i.tipo==='comentario') return `<b>${n}</b> comentou em <i>${t}</i>: “${esc(i.texto||'')}”`;
+  if(i.tipo==='resposta') return `<b>${n}</b> respondeu ao seu comentário em <i>${t}</i>: “${esc(i.texto||'')}”`;
+  if(i.tipo==='curtida-comentario') return `<b>${n}</b> curtiu ${i.seu?'o seu':'um'} comentário em <i>${t}</i>`;
+  if(i.tipo==='cadastro') return `<b>${n}</b> pediu para participar. Toque para aceitar.`;
+  if(i.tipo==='contribuir') return `<b>${n}</b> ${esc(i.texto||'quer contribuir')}`;
+  return esc(i.texto||'');
+}
+async function loadSino(){
+  if(!me) return;
+  try{
+    const s=await getDb().collection('profiles').doc(me.id).collection('notificacoes').orderBy('at','desc').limit(40).get();
+    sinoItens=s.docs.map(d=>({id:d.id,...d.data()}));
+    const visto=localStorage.getItem(sinoKey())||'';
+    const novos=sinoItens.filter(i=>(i.at||'')>visto).length;
+    const b=document.getElementById('bellBadge');
+    if(b){ b.textContent=novos>9?'9+':novos; b.style.display=novos?'flex':'none'; }
+  }catch(e){}
+}
+function startSino(){
+  const btn=document.getElementById('bellBtn'); if(btn) btn.style.display='';
+  loadSino(); clearInterval(sinoTimer); sinoTimer=setInterval(()=>{ if(!document.hidden) loadSino(); },60000);
+}
+function openSino(){
+  const lista=document.getElementById('sinoList');
+  const visto=localStorage.getItem(sinoKey())||'';
+  lista.innerHTML=sinoItens.length?sinoItens.map(i=>{
+    const q=new Date(i.at); const quando=isNaN(q)?'':q.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    return `<div class="sino-i ${(i.at||'')>visto?'novo':''}" onclick="abrirSinoItem('${i.id}')"><div>${sinoTexto(i)}</div><small>${quando}</small></div>`;
+  }).join(''):'<p class="sino-vazio">Nada por aqui ainda. Quando alguém curtir, comentar ou responder, aparece aqui.</p>';
+  document.getElementById('sinoModal').style.display='flex';
+  if(sinoItens[0]) localStorage.setItem(sinoKey(),sinoItens[0].at);
+  const b=document.getElementById('bellBadge'); if(b) b.style.display='none';
+}
+function closeSino(){ document.getElementById('sinoModal').style.display='none'; }
+function abrirSinoItem(id){
+  const i=sinoItens.find(x=>x.id===id); closeSino(); if(!i) return;
+  if(i.tipo==='cadastro'){ window.__abrirPendentes=true; openAdmin(); return; }
+  if(i.tipo==='contribuir'){ window.__abrirFunil=true; window.__abrirPendentes=true; openAdmin(); return; }
+  if(i.newsId) openReader(i.newsId);
+}
+
 async function toggleNiLike(id){
   if(!me) return;
   const ref=getDb().collection('news').doc(String(id)).collection('likes').doc(me.id);
@@ -2418,8 +2487,10 @@ async function sendNiComment(id){
   const inp=document.getElementById('soc-in-'+id); if(!inp||!me) return;
   const text=inp.value.trim(); if(!text) return;
   try{
-    await getDb().collection('news').doc(String(id)).collection('comments').add({ uid:me.id, nome:niFirstName(me.nome||me.email), text:text.slice(0,500), at:new Date().toISOString() });
-    inp.value=''; track('comment-'+id); toast('Comentário enviado');
+    const dados={ uid:me.id, nome:niFirstName(me.nome||me.email), text:text.slice(0,500), at:new Date().toISOString() };
+    if(niReply&&niReply.id===String(id)){ dados.parent=niReply.cid; if(niReply.uid) dados.parentUid=niReply.uid; }
+    await getDb().collection('news').doc(String(id)).collection('comments').add(dados);
+    niReply=null; inp.value=''; track('comment-'+id); toast('Comentário enviado');
   }catch(e){ toast('Não foi possível enviar o comentário.'); }
   refreshNiSocial(id);
 }

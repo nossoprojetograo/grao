@@ -575,3 +575,21 @@ a.nilink{display:block;text-align:center;text-decoration:none;background:#42291F
 
 .tlcard.tl-edit{cursor:pointer;position:relative}
 .tlcard.tl-edit::after{content:'Editar';position:absolute;top:10px;right:12px;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);opacity:.8}
+
+/* sininho e respostas */
+.sino-i{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin-bottom:8px;font-size:.88rem;line-height:1.45;color:var(--text2);cursor:pointer}
+.sino-i.novo{border-color:var(--accent);background:rgba(232,168,112,.10)}
+.sino-i b{color:var(--accent);font-weight:500}
+.sino-i i{font-style:normal;color:var(--text)}
+.sino-i small{display:block;margin-top:3px;font-size:.7rem;color:var(--text3)}
+.sino-vazio{font-size:.88rem;color:var(--text3);text-align:center;padding:24px 8px}
+.soc-r{margin-left:22px;border-left:2px solid var(--accent)}
+.soc-act{display:flex;gap:14px;align-items:center;margin-top:6px}
+.soc-cl,.soc-rp{background:none;border:none;color:var(--text3);cursor:pointer;font-size:.74rem;font-family:'Inter',sans-serif;padding:2px 0;display:inline-flex;align-items:center;gap:4px}
+.soc-cl svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7}
+.soc-cl.on{color:var(--accent)}.soc-cl.on svg{fill:currentColor}
+.soc-rpbar{font-size:.76rem;color:var(--text3);margin:2px 2px 6px}
+.soc-rpbar button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1rem;padding:0 4px}
+.reader .soc-r{border-left-color:#D9822B}
+.reader .soc-cl,.reader .soc-rp,.reader .soc-rpbar,.reader .soc-rpbar button{color:#7A5440}
+.reader .soc-cl.on{color:#B04E1B}
