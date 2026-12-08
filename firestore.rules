@@ -88,6 +88,21 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Curtidas em comentários — mesma regra das curtidas do informativo.
+    match /news/{docId}/comments/{cid}/likes/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(uid);
+      allow delete: if isOwner(uid) || isAdmin();
+      allow update: if false;
+    }
+
+    // Sininho: cada pessoa lê (e limpa) as suas novidades. Quem escreve é só a
+    // função na nuvem (conta de serviço, que ignora estas regras).
+    match /profiles/{uid}/notificacoes/{nid} {
+      allow read, delete: if isOwner(uid);
+      allow write: if false;
+    }
+
     // Aparelhos que ativaram notificações — cada pessoa registra e remove os seus.
     // Só a rotina do GitHub (conta de serviço) lê a lista para enviar os avisos.
     match /pushTokens/{token} {

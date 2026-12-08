@@ -18,9 +18,19 @@ const SINAL_TXT = {
   enviou_dados: 'enviou nome e e-mail para contribuir',
 };
 
-async function pushAdmins({ title, body, url }) {
+async function adminUids() {
   const admins = await db.collection('profiles').where('admin', '==', true).get();
-  const uids = admins.docs.map((d) => d.id);
+  return admins.docs.map((d) => d.id);
+}
+
+// Envia o push para os aparelhos dessas pessoas e guarda o aviso no sininho delas
+async function avisar(uids, { title, body, url }, item) {
+  uids = [...new Set(uids)].filter(Boolean);
+  if (!uids.length) return;
+  if (item) {
+    const agora = new Date().toISOString();
+    await Promise.all(uids.map((u) => db.collection('profiles').doc(u).collection('notificacoes').add({ ...item, at: agora }).catch(() => {})));
+  }
   const tokens = [];
   for (let i = 0; i < uids.length; i += 30) {
     const t = await db.collection('pushTokens').where('uid', 'in', uids.slice(i, i + 30)).get();
@@ -39,6 +49,7 @@ async function pushAdmins({ title, body, url }) {
     }
   });
 }
+async function pushAdmins(msg, item) { return avisar(await adminUids(), msg, item); }
 
 exports.avisarAdmins = onDocumentWritten({ document: 'profiles/{uid}', region: REGION }, async (event) => {
   const antes = event.data.before.exists ? event.data.before.data() : {};
@@ -54,7 +65,7 @@ exports.avisarAdmins = onDocumentWritten({ document: 'profiles/{uid}', region: R
       title: 'Nova inscrição no Grão ',
       body: `${depois.nome || 'Alguém'}${onde} quer participar. Toque para aceitar.`,
       url: '/grao/?aprovar=1',
-    });
+    }, { tipo: 'cadastro', nome: depois.nome || 'Alguém' });
     return;
   }
 
@@ -66,44 +77,64 @@ exports.avisarAdmins = onDocumentWritten({ document: 'profiles/{uid}', region: R
       title: 'Alguém quer contribuir ',
       body: `${depois.nome || 'Um parceiro'} ${SINAL_TXT[depois.sinal] || 'demonstrou interesse'}. Toque para ver a jornada.`,
       url: '/grao/?jornada=1',
-    });
+    }, { tipo: 'contribuir', nome: depois.nome || 'Um parceiro', texto: SINAL_TXT[depois.sinal] || 'demonstrou interesse' });
   }
 });
 
 // Curtidas e comentários nos informativos
-async function ehAdmin(uid) {
-  if (!uid) return false;
-  const p = await db.collection('profiles').doc(uid).get();
-  return p.exists && p.data().admin === true;
-}
 async function tituloInformativo(id) {
   try {
     const n = await db.collection('news').doc(id).get();
-    return (n.exists && (n.data().title || n.data().titulo)) || 'informativo';
+    return (n.exists && n.data().name) || 'informativo';
   } catch (e) { return 'informativo'; }
 }
+const semAutor = (uids, autor) => uids.filter((u) => u && u !== autor);
 
 exports.avisarCurtida = onDocumentCreated({ document: 'news/{newsId}/likes/{uid}', region: REGION }, async (event) => {
   const { newsId, uid } = event.params;
-  if (await ehAdmin(uid)) return;
   const d = event.data ? event.data.data() : {};
   const titulo = await tituloInformativo(newsId);
-  await pushAdmins({
+  await avisar(semAutor(await adminUids(), uid), {
     title: 'Curtiram o informativo ',
     body: `${d.nome || 'Alguém'} curtiu "${titulo}".`,
     url: `/grao/#informativo/${newsId}`,
-  });
+  }, { tipo: 'curtida', nome: d.nome || 'Alguém', titulo, newsId });
 });
 
 exports.avisarComentario = onDocumentCreated({ document: 'news/{newsId}/comments/{cid}', region: REGION }, async (event) => {
   const { newsId } = event.params;
   const d = event.data ? event.data.data() : {};
-  if (await ehAdmin(d.uid)) return;
   const titulo = await tituloInformativo(newsId);
   const texto = String(d.text || '').slice(0, 120);
-  await pushAdmins({
+  const url = `/grao/#informativo/${newsId}`;
+  const dono = d.parentUid && d.parentUid !== d.uid ? d.parentUid : null; // quem recebeu a resposta
+  const admins = semAutor(await adminUids(), d.uid).filter((u) => u !== dono);
+  await avisar(admins, {
     title: 'Novo comentário no informativo ',
     body: `${d.nome || 'Alguém'} em "${titulo}": ${texto}`,
-    url: `/grao/#informativo/${newsId}`,
-  });
+    url,
+  }, { tipo: 'comentario', nome: d.nome || 'Alguém', titulo, newsId, texto });
+  if (dono) {
+    await avisar([dono], {
+      title: 'Responderam ao seu comentário ',
+      body: `${d.nome || 'Alguém'}: ${texto}`,
+      url,
+    }, { tipo: 'resposta', nome: d.nome || 'Alguém', titulo, newsId, texto });
+  }
+});
+
+exports.avisarCurtidaComentario = onDocumentCreated({ document: 'news/{newsId}/comments/{cid}/likes/{uid}', region: REGION }, async (event) => {
+  const { newsId, cid, uid } = event.params;
+  const d = event.data ? event.data.data() : {};
+  const c = await db.collection('news').doc(newsId).collection('comments').doc(cid).get();
+  const autor = c.exists ? c.data().uid : null;
+  const titulo = await tituloInformativo(newsId);
+  const url = `/grao/#informativo/${newsId}`;
+  if (autor && autor !== uid) {
+    await avisar([autor], { title: 'Curtiram o seu comentário ', body: `${d.nome || 'Alguém'} curtiu seu comentário em "${titulo}".`, url },
+      { tipo: 'curtida-comentario', nome: d.nome || 'Alguém', titulo, newsId, seu: true });
+  }
+  const admins = semAutor(await adminUids(), uid).filter((u) => u !== autor);
+  await avisar(admins, { title: 'Curtiram um comentário ', body: `${d.nome || 'Alguém'} curtiu um comentário em "${titulo}".`, url },
+    { tipo: 'curtida-comentario', nome: d.nome || 'Alguém', titulo, newsId });
 });
